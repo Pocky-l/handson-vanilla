@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.7] - Unreleased
+## [1.2.7] - 2026-12-01
 - The crafting table now offers what other mods' special recipes take, such as [Aquaculture 2](https://www.curseforge.com/minecraft/mc-mods/aquaculture)'s fish to cut into fillets with a fillet knife.
 
 ## [1.2.6] - 2026-11-26
