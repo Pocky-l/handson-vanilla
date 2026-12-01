@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.2.7+1.21.1] - Unreleased
+- The crafting table now offers what other mods' special recipes take, such as Aquaculture 2's fish to cut into fillets with a fillet knife.
+
 ## [1.2.6+1.21.1] - 2026-11-26
 - Nothing goes into a station by itself any more: an item in your hand stays there when you open a station, and the enchanting table no longer lays the lapis for you.
 - Opening a station again starts the slots over the hotbar from your inventory as it is, instead of the shuffled order of the last visit.

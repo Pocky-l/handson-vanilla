@@ -2,25 +2,32 @@ package com.pockyl.handson_vanilla.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BannerItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * Whether a stack can do anything in a crafting grid: an ingredient of a crafting recipe the client knows, or something the
  * special recipes take (a tool to repair, leather to dye, a map or a book to copy, a firework, a banner, a shield, a shulker
  * box, a lingering potion for arrows, an empty map or a book and quill to copy onto, a firework star's shape and fade, a decorated
- * pot's sherds). Stacks that can do nothing stay out of the rows over the hotbar.
+ * pot's sherds), or what another mod's special recipe takes, alone or with one other stack the player carries (Aquaculture's
+ * fish and fillet knife). Stacks that can do nothing stay out of the rows over the hotbar.
  */
 final class CraftingUse {
     private static final Set<Item> SPECIAL = Set.of(Items.FILLED_MAP, Items.WRITTEN_BOOK, Items.FIREWORK_STAR, Items.FIREWORK_ROCKET,
@@ -29,6 +36,10 @@ final class CraftingUse {
             Items.PIGLIN_HEAD);
 
     private static final Set<Item> INGREDIENTS = new HashSet<>();
+    /** Other mods' special recipes (no ingredients listed): asked by trying the stack in a grid. */
+    private static final List<CraftingRecipe> MODDED_SPECIAL = new ArrayList<>();
+    /** What those recipes answered for an item since the table opened. */
+    private static final Map<Item, Boolean> SPECIAL_USE = new HashMap<>();
 
     private CraftingUse() {
     }
@@ -36,6 +47,9 @@ final class CraftingUse {
     /** Reads the client's crafting recipes again; once each time a table opens, as a server may send others. */
     static void refresh() {
         INGREDIENTS.clear();
+        MODDED_SPECIAL.clear();
+        SPECIAL_USE.clear();
+        collectModdedSpecial();
         var level = Minecraft.getInstance().level;
         if (level == null) {
             return;
@@ -56,6 +70,69 @@ final class CraftingUse {
         Item item = stack.getItem();
         return INGREDIENTS.contains(item) || SPECIAL.contains(item) || stack.is(ItemTags.DECORATED_POT_INGREDIENTS)
                 || stack.isDamageableItem() || stack.is(ItemTags.DYEABLE)
-                || item instanceof BannerItem || item instanceof BlockItem block && block.getBlock() instanceof ShulkerBoxBlock;
+                || item instanceof BannerItem || item instanceof BlockItem block && block.getBlock() instanceof ShulkerBoxBlock
+                || moddedSpecial(stack);
+    }
+
+    /** Other mods' special recipes: they list no ingredients, so a stack is tried in a grid to know whether they take it. */
+    private static void collectModdedSpecial() {
+        var level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        for (RecipeHolder<CraftingRecipe> recipe : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            if (recipe.value().getIngredients().isEmpty() && !"minecraft".equals(recipe.id().getNamespace())) {
+                MODDED_SPECIAL.add(recipe.value());
+            }
+        }
+    }
+
+    /**
+     * Whether another mod's special recipe takes {@code stack}, alone or with one other stack the player carries. Remembered per
+     * item until the next table opens.
+     */
+    private static boolean moddedSpecial(ItemStack stack) {
+        if (MODDED_SPECIAL.isEmpty() || stack.isEmpty()) {
+            return false;
+        }
+        Boolean known = SPECIAL_USE.get(stack.getItem());
+        if (known != null) {
+            return known;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        Player player = minecraft.player;
+        if (player == null || minecraft.level == null) {
+            return false;
+        }
+        List<ItemStack> others = new ArrayList<>();
+        others.add(ItemStack.EMPTY);
+        for (ItemStack other : player.getInventory().items) {
+            if (!other.isEmpty() && other != stack) {
+                others.add(other);
+            }
+        }
+        if (!player.getOffhandItem().isEmpty() && player.getOffhandItem() != stack) {
+            others.add(player.getOffhandItem());
+        }
+        boolean use = false;
+        search:
+        for (CraftingRecipe recipe : MODDED_SPECIAL) {
+            for (ItemStack other : others) {
+                CraftingInput grid = CraftingInput.of(3, 3, List.of(stack.copyWithCount(1),
+                        other.isEmpty() ? ItemStack.EMPTY : other.copyWithCount(1), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
+                        ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
+                try {
+                    if (recipe.matches(grid, minecraft.level)) {
+                        use = true;
+                        break search;
+                    }
+                } catch (RuntimeException e) {
+                    // A recipe that cannot be asked this way takes nothing here.
+                    break;
+                }
+            }
+        }
+        SPECIAL_USE.put(stack.getItem(), use);
+        return use;
     }
 }
