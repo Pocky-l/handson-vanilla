@@ -180,7 +180,9 @@ public final class HandsOnVanillaClient {
                 .schema(StationSchema.builder().slots(EnchantingTableBehavior.ITEM, 1).slots(EnchantingTableBehavior.LAPIS, 1).build())
                 .menu(MenuBinding.of(MenuType.ENCHANTMENT).alsoAccepts(EASY_MAGIC).slots(EnchantingTableBehavior.ITEM, 0, 1)
                         .slots(EnchantingTableBehavior.LAPIS, 1, 1).build())
-                .openWhen((player, pos, state) -> VanillaConfig.enchantingTable() && !BlockTwins.refused(state))
+                // Penchant's table rework answers with a screen of its own: it opens at once (PenchantTable).
+                .openWhen((player, pos, state) -> VanillaConfig.enchantingTable() && !BlockTwins.refused(state)
+                        && !PenchantTable.reworksTable())
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("enchanting_table"), view -> new EnchantingTableBehavior());
         Diegesis.station(HandsOnVanilla.id("lectern"))
