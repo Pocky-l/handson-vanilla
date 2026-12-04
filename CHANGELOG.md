@@ -4,6 +4,8 @@
 - With [Penchant](https://modrinth.com/mod/penchant)'s table rework on, its own enchanting screen opens at once instead of the enchanting station starting and stepping aside.
 - With [EMI](https://www.curseforge.com/minecraft/mc-mods/emi)'s search bar set to the middle, at a station it now lines up under EMI's item list.
 - With [Reliable EMI (REMI)](https://www.curseforge.com/minecraft/mc-mods/reliable-emi), its creative tabs over EMI's list show and work at the stations instead of leaving a gap.
+- With [Legendary Inventory](https://www.curseforge.com/minecraft/mc-mods/legendary-inventory), what its store holds beyond the 36 slots is offered at the stations too; a click brings it into the hotbar.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.22.
 
 ## [1.2.7+1.21.1] - 2026-12-01
 - The crafting table now offers what other mods' special recipes take, such as Aquaculture 2's fish to cut into fillets with a fillet knife.
