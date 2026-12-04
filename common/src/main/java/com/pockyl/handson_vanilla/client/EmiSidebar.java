@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -24,13 +25,16 @@ import java.util.Map;
  * (it hooks those), and a station's screen is none: once {@code VanillaEmiPlugin} gives EMI the station's middle, this draws them after
  * the station's screen and offers EMI the station's input first ({@code StationInputMixin}), as EMI does for a container screen.
  * It goes through EMI's internal screen manager, looked up by name: with an EMI that has it elsewhere there are no sidebars at the
- * station, logged once, and nothing else changes.
+ * station, logged once, and nothing else changes. Widgets EMI's add-ons put on the screen EMI lays out (REMI's creative tabs over
+ * the list) are drawn and offered the mouse here too, as a container screen draws and asks its widgets.
  */
 public final class EmiSidebar {
     /** EMI's search field, GUI pixels: its own width and height, and the room left round it under the list. */
     private static final int SEARCH_WIDTH = 160;
     private static final int SEARCH_HEIGHT = 18;
     private static final int SEARCH_MARGIN = 3;
+    /** One column of EMI's list, GUI pixels. */
+    private static final int ENTRY_SIZE = 18;
     private static MethodHandle wrap;
     private static MethodHandle render;
     private static MethodHandle foreground;
@@ -45,6 +49,19 @@ public final class EmiSidebar {
     private static MethodHandle addWidgets;
     private static MethodHandle clearHistory;
     private static MethodHandle centerSearch;
+    /** EMI's right sidebar, its place on the screen ({@code ScreenSpace}) and that place's left edge and columns. */
+    private static MethodHandle rightPanel;
+    private static MethodHandle panelSpace;
+    private static MethodHandle spaceLeft;
+    private static MethodHandle spaceColumns;
+    /** REMI's "search bar aligned with the panel" setting: REMI then places EMI's search field itself, under the list. */
+    private static MethodHandle remiPlacesSearch;
+    /** REMI's search field padding, left offset and extra width: REMI draws the field's box wider by its padding. */
+    private static MethodHandle remiPadding;
+    private static MethodHandle remiLeft;
+    private static MethodHandle remiWidth;
+    /** The widget of the station's screen a press went to: its drag and release are its own. */
+    private static GuiEventListener pressed;
     /** The station's screen and size EMI's widgets were last laid out for. */
     private static Screen laidOut;
     private static int laidWidth;
@@ -78,6 +95,12 @@ public final class EmiSidebar {
             clearHistory.invoke();
             // Over the station's scene, as over a flat screen: EMI's stacks are drawn at depths the scene has used already.
             RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+            // The add-ons' widgets first, as a container screen draws its widgets before EMI's sidebars.
+            for (GuiEventListener child : List.copyOf(screen.children())) {
+                if (child instanceof Renderable widget) {
+                    widget.render(graphics, mouseX, mouseY, partialTick);
+                }
+            }
             graphics.pose().pushPose();
             RenderSystem.setShader(GameRenderer::getPositionTexShader);
             render.invoke(context, mouseX, mouseY, partialTick);
@@ -91,19 +114,35 @@ public final class EmiSidebar {
     /**
      * EMI lays out its search field and buttons as a container screen opens, and a station's screen is none: they are laid out when
      * the station is first drawn, after a resize and after one of EMI's pages. A search field EMI puts in the middle at the bottom
-     * would lie over the hotbar: it goes under EMI's list instead ({@link #searchSlot}).
+     * would lie over the hotbar: it goes under EMI's list instead ({@link #searchSlot}), from the list's first column to its last, as
+     * EMI lines it up under a sidebar of its own when it is not in the middle.
      */
     private static void layOut(Screen screen) throws Throwable {
         if (screen != laidOut || screen.width != laidWidth || screen.height != laidHeight) {
             laidOut = screen;
             laidWidth = screen.width;
             laidHeight = screen.height;
+            pressed = null;
             addWidgets.invoke(screen);
         }
         int[] slot = searchSlot(screen);
         if (slot != null && search.invoke() instanceof AbstractWidget field) {
-            field.setWidth(Math.min(SEARCH_WIDTH, slot[2] - 2 * SEARCH_MARGIN));
-            field.setX(slot[0] + (slot[2] - field.getWidth()) / 2);
+            Object panel = rightPanel.invoke();
+            Object space = panel == null ? null : panelSpace.invoke(panel);
+            int columns = space == null ? 0 : (int) spaceColumns.invoke(space);
+            if (columns > 0) {
+                // With REMI the field's box is drawn wider by REMI's padding; under a list of its own REMI insets the field by as much
+                // and adds its offset and width settings: the same here, so that the box lines up with the list either way.
+                int inset = remiPadding == null ? 0 : (int) remiPadding.invoke();
+                int left = remiLeft == null ? 0 : (int) remiLeft.invoke();
+                int extra = remiWidth == null ? 0 : (int) remiWidth.invoke();
+                field.setWidth(Math.max(1, columns * ENTRY_SIZE - 2 * inset + extra));
+                field.setX((int) spaceLeft.invoke(space) + inset + left);
+            } else {
+                // No list on the right (EMI's right sidebar empty or turned off): the middle of the right side.
+                field.setWidth(Math.min(SEARCH_WIDTH, slot[2] - 2 * SEARCH_MARGIN));
+                field.setX(slot[0] + (slot[2] - field.getWidth()) / 2);
+            }
             field.setY(slot[1] + SEARCH_MARGIN);
         }
     }
@@ -111,14 +150,14 @@ public final class EmiSidebar {
     /**
      * Where EMI's search field goes at a station of this mod, {x, y, width, height} in GUI pixels: the bottom of the right side, under
      * EMI's list (kept out of it as an exclusion area), when EMI's settings put it in the middle at the bottom; else null, EMI's own
-     * place being clear of the station.
+     * place being clear of the station, or REMI placing it under the list itself and keeping room for it there.
      */
     public static int[] searchSlot(Screen screen) {
         if (!on(screen)) {
             return null;
         }
         try {
-            if (!(boolean) centerSearch.invoke()) {
+            if (!(boolean) centerSearch.invoke() || remiPlacesSearch != null && (boolean) remiPlacesSearch.invoke()) {
                 return null;
             }
         } catch (Throwable failure) {
@@ -130,20 +169,62 @@ public final class EmiSidebar {
         return new int[] {middle, screen.height - height, screen.width - middle, height};
     }
 
+    /** A press: EMI's, else the add-ons' widget under the mouse, which then has the drag and the release. */
     public static boolean mouseClicked(Screen screen, double mouseX, double mouseY, int button) {
-        return on(screen) && ask(mouseClicked, mouseX, mouseY, button);
+        if (!on(screen)) {
+            return false;
+        }
+        pressed = null;
+        if (ask(mouseClicked, mouseX, mouseY, button)) {
+            return true;
+        }
+        for (GuiEventListener child : List.copyOf(screen.children())) {
+            if (child.mouseClicked(mouseX, mouseY, button)) {
+                pressed = child;
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean mouseReleased(Screen screen, double mouseX, double mouseY, int button) {
-        return on(screen) && ask(mouseReleased, mouseX, mouseY, button);
+        if (!on(screen)) {
+            return false;
+        }
+        boolean taken = ask(mouseReleased, mouseX, mouseY, button);
+        GuiEventListener widget = pressed;
+        pressed = null;
+        if (widget != null) {
+            widget.mouseReleased(mouseX, mouseY, button);
+            return true;
+        }
+        return taken;
     }
 
     public static boolean mouseDragged(Screen screen, double mouseX, double mouseY, int button, double dragX, double dragY) {
-        return on(screen) && ask(mouseDragged, mouseX, mouseY, button, dragX, dragY);
+        if (!on(screen)) {
+            return false;
+        }
+        if (pressed != null) {
+            pressed.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+            return true;
+        }
+        return ask(mouseDragged, mouseX, mouseY, button, dragX, dragY);
     }
 
     public static boolean mouseScrolled(Screen screen, double mouseX, double mouseY, double amount) {
-        return on(screen) && ask(mouseScrolled, mouseX, mouseY, amount);
+        if (!on(screen)) {
+            return false;
+        }
+        if (ask(mouseScrolled, mouseX, mouseY, amount)) {
+            return true;
+        }
+        for (GuiEventListener child : List.copyOf(screen.children())) {
+            if (child.isMouseOver(mouseX, mouseY) && child.mouseScrolled(mouseX, mouseY, amount)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A key: EMI's (recipes, uses, favourite over an item; its search while typed into), unless the book's search is typed into. */
@@ -257,9 +338,32 @@ public final class EmiSidebar {
                     MethodType.methodType(void.class));
             centerSearch = lookup.findStaticGetter(Class.forName("dev.emi.emi.config.EmiConfig", false, loader), "centerSearchBar",
                     boolean.class);
+            Class<?> panel = Class.forName("dev.emi.emi.screen.EmiScreenManager$SidebarPanel", false, loader);
+            Class<?> space = Class.forName("dev.emi.emi.screen.EmiScreenManager$ScreenSpace", false, loader);
+            Class<?> side = Class.forName("dev.emi.emi.config.SidebarSide", false, loader);
+            rightPanel = MethodHandles.insertArguments(lookup.findStatic(manager, "getPanelFor", MethodType.methodType(panel, side)), 0,
+                    side.getField("RIGHT").get(null));
+            panelSpace = lookup.findGetter(panel, "space", space);
+            spaceLeft = lookup.findGetter(space, "tx", int.class);
+            spaceColumns = lookup.findGetter(space, "tw", int.class);
             working = true;
         } catch (ReflectiveOperationException | LinkageError changed) {
             HandsOnVanilla.LOGGER.warn("This EMI draws its sidebars differently: none at the stations", changed);
+            return;
+        }
+        try {
+            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+            Class<?> remi = Class.forName("com.evandev.remi.config.ReliableEmiConfig", false, loader);
+            MethodHandle places = lookup.findStaticGetter(remi, "searchWidgetAlignWithPanel", boolean.class);
+            MethodHandle padding = lookup.findStaticGetter(remi, "searchWidgetHorizontalPadding", int.class);
+            MethodHandle left = lookup.findStaticGetter(remi, "searchWidgetLeftOffset", int.class);
+            MethodHandle width = lookup.findStaticGetter(remi, "searchWidgetWidth", int.class);
+            remiPlacesSearch = places;
+            remiPadding = padding;
+            remiLeft = left;
+            remiWidth = width;
+        } catch (ReflectiveOperationException | LinkageError absent) {
+            // No REMI, or one with other settings: the field goes where EMI's own settings say.
         }
     }
 }
