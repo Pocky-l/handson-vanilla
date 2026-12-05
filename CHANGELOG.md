@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.8+1.21.1] - Unreleased
+## [1.2.8+1.21.1] - 2026-12-05
 - With [Penchant](https://modrinth.com/mod/penchant)'s table rework on, its own enchanting screen opens at once instead of the enchanting station starting and stepping aside.
 - With [EMI](https://www.curseforge.com/minecraft/mc-mods/emi)'s search bar set to the middle, at a station it now lines up under EMI's item list.
 - With [Reliable EMI (REMI)](https://www.curseforge.com/minecraft/mc-mods/reliable-emi), its creative tabs over EMI's list show and work at the stations instead of leaving a gap.
