@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.7+26.3] - Unreleased
+## [1.2.7+26.3] - 2026-12-05
 - The crafting table now offers what other mods' special recipes take, such as Aquaculture 2's fish to cut into fillets with a fillet knife (in singleplayer: a server sends no recipes).
 - With [Penchant](https://modrinth.com/mod/penchant)'s table rework on, its own enchanting screen opens at once instead of the enchanting station starting and stepping aside.
 
