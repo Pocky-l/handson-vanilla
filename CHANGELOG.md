@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.8+26.1.2] - Unreleased
+## [1.2.8+26.1.2] - 2026-12-05
 - With [Penchant](https://modrinth.com/mod/penchant)'s table rework on, its own enchanting screen opens at once instead of the enchanting station starting and stepping aside.
 
 ## [1.2.7+26.1.2] - 2026-12-01
