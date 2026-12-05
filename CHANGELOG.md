@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.8] - Unreleased
+## [1.2.8] - 2026-12-05
 - With [EMI](https://www.curseforge.com/minecraft/mc-mods/emi)'s search bar set to the middle, at a station it now lines up under EMI's item list.
 - With [Reliable EMI (REMI)](https://www.curseforge.com/minecraft/mc-mods/reliable-emi), its creative tabs over EMI's list show and work at the stations instead of leaving a gap.
 - With [Legendary Inventory](https://www.curseforge.com/minecraft/mc-mods/legendary-inventory), what its store holds beyond the 36 slots is offered at the stations too; a click brings it into the hotbar.
