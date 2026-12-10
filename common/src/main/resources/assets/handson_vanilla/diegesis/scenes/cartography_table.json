@@ -22,6 +22,11 @@
     "always_open": true,
     "carry_size": 2.6
   },
+  "player": {
+    "$comment": "The free hand rests on the table's near corner, clear of the map. The work is done by hand: the hand takes the second piece and carries it onto the map, or draws on it where it lies (CartographyTableBehavior puts it into the hand).",
+    "reach": {"rest_left": [14.6, 16.6, 1.4]},
+    "grips": {"extra": [0, 0.8, 0]}
+  },
   "nodes": [
     {"id": "map", "pos": [11.2, 16.05, 6.2], "slot": {"slot": "map[0]", "ghost": ["minecraft:filled_map"], "display": "hidden", "size": 6.4, "count_facing": "camera", "idle_highlight": 0.55}},
     {"id": "extra", "pos": [4.6, 16.02, 6.2], "slot": {"slot": "extra[0]", "ghost": ["minecraft:paper", "minecraft:map", "minecraft:glass_pane"], "size": 4.6, "item_size": 4, "count_facing": "camera", "idle_highlight": 0.55}},

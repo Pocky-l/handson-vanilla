@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.StonecutterMenu;
@@ -24,9 +25,11 @@ import org.joml.Vector3fc;
 
 import com.pockyl.diegesis.api.client.DiegesisClient;
 import com.pockyl.diegesis.api.client.DiegesisParticles;
+import com.pockyl.diegesis.api.client.HandFeel;
 import com.pockyl.diegesis.api.client.MenuAccess;
 import com.pockyl.diegesis.api.client.StationBehavior;
 import com.pockyl.diegesis.api.client.StationView;
+import com.pockyl.diegesis.api.client.TrackedHand;
 import com.pockyl.diegesis.api.event.SceneEvent;
 import com.pockyl.diegesis.api.state.SlotRef;
 
@@ -94,6 +97,8 @@ final class StonecutterBehavior implements StationBehavior {
 
     /** The cut under way: seconds into it (negative: none), its recipe, whether it takes all, its bites, whether the take went. */
     private float cut = -1.0F;
+    /** Whether the player's model has its hand on the stone. */
+    private boolean inHand;
     /** Seconds before a cut waits to start: the stone is still flying onto the slab. */
     private float startIn = -1.0F;
     private StonecutterBook.Cut cutId;
@@ -117,6 +122,22 @@ final class StonecutterBehavior implements StationBehavior {
     /** What the cut gives, and the stone it is cut from (for its dust). */
     private ItemStack cutPiece = ItemStack.EMPTY;
     private ItemStack cutStone = ItemStack.EMPTY;
+    /**
+     * Tracked hands (VR): the stone lies on the saw's line waiting to be pushed through by hand, how far along the line it has
+     * been pushed, and seconds since it was set there.
+     */
+    private boolean pushing;
+    private float pushedAlong = PASS_FROM;
+    private float pushArrive;
+    /**
+     * Until a hand first pushes it at this opening, the stone waiting on the line inches towards the saw and back now and then
+     * (no hand near), showing which way it goes: nothing else tells a player new to it to push; seconds to the next inch.
+     */
+    private boolean pushedOnce;
+    private float nudgeIn;
+    private static final float NUDGE = 1.5F;
+    private static final float NUDGE_TIME = 0.45F;
+    private static final float NUDGE_EVERY = 1.4F;
 
     @Override
     public void onSceneReady(StationView view) {
@@ -138,6 +159,7 @@ final class StonecutterBehavior implements StationBehavior {
         // The saw runs along the block's sides: across the scene when the player stands at its face or back.
         Direction block = view.level().getBlockState(view.pos()).getOptionalValue(StonecutterBlock.FACING).orElse(Direction.NORTH);
         across = block.getAxis() == view.facing().getAxis();
+        pushedOnce = false;
         stopCutting();
         watch.forget();
         stone(view, 0.0F, 0.0F);
@@ -273,12 +295,32 @@ final class StonecutterBehavior implements StationBehavior {
         if (index != cutter.getSelectedRecipeIndex()) {
             menu.pressButton(index);
         }
-        if (cutter.getSlot(1).getItem().isEmpty()) {
+        // The client has no recipes: the result comes with the server's answer to the button, a moment after it is pressed, and
+        // is taken at the end of the pass. Until then the piece is the page's.
+        ItemStack makes = cutter.getSlot(1).getItem().isEmpty() ? cutId.makes(view.level()) : cutter.getSlot(1).getItem();
+        if (makes.isEmpty()) {
             queued = 0;
             return;
         }
-        ItemStack makes = cutter.getSlot(1).getItem();
+        if (view.trackedHand().isPresent()) {
+            // Tracked hands: the recipe is set, and the stone goes onto the saw's line to be pushed through by hand, a piece a push.
+            cutAll = false;
+            sent = false;
+            dustIn = 0.0F;
+            bitten = 0;
+            bites = 1;
+            queued = 0;
+            cutStone = stone.copy();
+            cutPiece = makes.copyWithCount(Math.min(makes.getMaxStackSize(), makes.getCount()));
+            pushing = true;
+            pushedAlong = PASS_FROM;
+            pushArrive = 0.0F;
+            nudgeIn = 0.0F;
+            return;
+        }
         cut = 0.0F;
+        // The player's model feeds the stone through the saw: its hand lies on the stone for the length of the cut.
+        inHand = inHand || view.holdNode(INPUT);
         sent = false;
         dustIn = 0.0F;
         bitten = 0;
@@ -291,6 +333,10 @@ final class StonecutterBehavior implements StationBehavior {
     @Override
     public void frame(StationView view, float dt) {
         book.frame(view, dt);
+        if (inHand && cut < 0.0F) {
+            inHand = false;
+            view.releaseNode();
+        }
         if (startIn >= 0.0F) {
             startIn -= dt;
             if (startIn < 0.0F) {
@@ -298,6 +344,15 @@ final class StonecutterBehavior implements StationBehavior {
             }
         }
         pop(view, dt);
+        if (cut < 0.0F && startIn < 0.0F && !pushing && view.trackedHand().isPresent() && armable(view)) {
+            // A recipe is set and gives something: the stone waits on the saw's line for the hand.
+            cutId = picked(view);
+            begin(view);
+        }
+        if (pushing) {
+            push(view, dt);
+            return;
+        }
         if (cut < 0.0F) {
             return;
         }
@@ -415,6 +470,113 @@ final class StonecutterBehavior implements StationBehavior {
     private float[] spot(float along) {
         return across ? new float[] {along, SAW_LINE} : new float[] {SAW_LINE, along};
     }
+
+    private boolean armable(StationView view) {
+        StonecutterMenu cutter = stonecutter(view);
+        return cutter != null && picked(view) != null && !cutter.getSlot(1).getItem().isEmpty() && !input(view).isEmpty();
+    }
+
+    /**
+     * Tracked hands (VR): a palm at the stone's back on the saw's line pushes it along the blade, never back; it goes as far as
+     * the hand does, shaking and throwing dust, the stone felt grinding in that hand by the push's speed. Through to the end of
+     * the pass, the piece is taken with the mouse's clicks and the stone goes back, to be set on the line again for the next.
+     */
+    private void push(StationView view, float dt) {
+        if (input(view).isEmpty() || !view.trackedHand().isPresent() || !armable(view)) {
+            pushing = false;
+            stone(view, 0.0F, 0.0F);
+            return;
+        }
+        float[] rest = across ? REST_ACROSS : REST_ALONG;
+        if (pushArrive < TO_SAW) {
+            pushArrive += dt;
+            float e = ease(pushArrive / TO_SAW);
+            float[] from = spot(PASS_FROM);
+            stone(view, (from[0] - rest[0]) * e, (from[1] - rest[1]) * e);
+            return;
+        }
+        if (dt < 0.004F) {
+            return;
+        }
+        float before = pushedAlong;
+        InteractionHand by = null;
+        boolean near = false;
+        for (InteractionHand hand : InteractionHand.values()) {
+            TrackedHand tracked = view.trackedHand(hand).orElse(null);
+            if (tracked == null) {
+                continue;
+            }
+            Vector3fc palm = tracked.position();
+            float along = across ? palm.x() : palm.z();
+            float aside = (across ? palm.z() : palm.x()) - SAW_LINE;
+            float over = palm.y() - SLAB_TOP;
+            boolean behind = along >= pushedAlong && along <= pushedAlong + STONE_HALF + PUSH_REACH;
+            near |= Math.abs(aside) <= PUSH_ASIDE + NEAR && over >= -PUSH_BELOW && over <= PUSH_ABOVE + NEAR
+                    && along >= pushedAlong - STONE_HALF - NEAR && along <= pushedAlong + STONE_HALF + PUSH_REACH + NEAR;
+            if (Math.abs(aside) <= PUSH_ASIDE && over >= -PUSH_BELOW && over <= PUSH_ABOVE && behind) {
+                float to = Math.max(PASS_TO, Math.min(pushedAlong, along - STONE_HALF - PALM_THICK));
+                if (to < pushedAlong) {
+                    pushedAlong = to;
+                    by = hand;
+                }
+            }
+        }
+        float speed = (before - pushedAlong) / dt;
+        if (by != null) {
+            pushedOnce = true;
+        }
+        float[] at = spot(pushedAlong - (pushedOnce || near ? 0.0F : nudge(dt)));
+        float shake = speed > 0.0F ? SHAKE : 0.0F;
+        var random = view.level().getRandom();
+        stone(view, at[0] - rest[0] + (random.nextFloat() * 2.0F - 1.0F) * shake, at[1] - rest[1] + (random.nextFloat() * 2.0F - 1.0F) * shake);
+        if (speed > 0.0F) {
+            if (bitten == 0) {
+                StationHands.play(view, SoundEvents.STONE_HIT, INPUT, 0.35F, 0.8F + 0.1F * StationHands.random(view));
+                bitten = 1;
+            }
+            dustIn -= dt;
+            if (dustIn <= 0.0F) {
+                dustIn = DUST_EVERY;
+                dust(view, cutStone, at[0], at[1]);
+            }
+            if (by != null) {
+                view.feelHand(by, HandFeel.GRIND, Mth.clamp(speed / PUSH_FULL, 0.3F, 1.0F));
+            }
+        }
+        if (pushedAlong <= PASS_TO + 0.01F) {
+            pushing = false;
+            take(view);
+            // Back to rest as after a pass of its own; the stone is set on the line again after.
+            cut = TO_SAW + PASS;
+        }
+    }
+
+    /** How far the waiting stone has inched towards the saw this moment (0 between the inches). */
+    private float nudge(float dt) {
+        nudgeIn -= dt;
+        if (nudgeIn <= 0.0F) {
+            nudgeIn += NUDGE_EVERY;
+        }
+        float t = (NUDGE_EVERY - nudgeIn) / NUDGE_TIME;
+        return t < 1.0F ? NUDGE * Mth.sin(t * Mth.PI) : 0.0F;
+    }
+
+    /** How much further than the push's reach a hand counts as near the stone (pixels): the stone stops inching for it. */
+    private static final float NEAR = 3.0F;
+
+    /**
+     * The slab's top, the stone's half size, how far behind it and beside the saw's line a palm pushes, how far over and under
+     * the slab's top (a real hand goes into the slab, where nothing stops it; the drawn one rests on the top), how thick a palm is.
+     */
+    private static final float SLAB_TOP = 9.0F;
+    private static final float PUSH_BELOW = 6.0F;
+    private static final float STONE_HALF = 2.0F;
+    private static final float PUSH_REACH = 3.0F;
+    private static final float PUSH_ASIDE = 3.5F;
+    private static final float PUSH_ABOVE = 7.0F;
+    private static final float PALM_THICK = 0.5F;
+    /** A push this fast (pixels a second) is felt in full. */
+    private static final float PUSH_FULL = 24.0F;
 
     /** The stone's place: where it rests on the slab, moved by an offset (scene x, z). */
     private void stone(StationView view, float dx, float dz) {

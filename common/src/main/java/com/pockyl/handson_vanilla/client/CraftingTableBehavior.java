@@ -209,8 +209,9 @@ final class CraftingTableBehavior implements StationBehavior {
             int gained = held(result) - resultHeld;
             crafts = gained <= 0 ? 0 : Math.max(1, gained / Math.max(1, result.getCount()));
         }
-        if (put > 0) {
-            // Something went into the grid: as the vanilla ghost goes at a click on the grid.
+        if (put > 0 && !ghost.isByHand() || crafts > 0) {
+            // Something went into the grid: as the vanilla ghost goes at a click on the grid. One a tracked hand laid to fill
+            // goes once its craft is made.
             ghost.clear();
         }
         if (crafts > 0) {

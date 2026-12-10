@@ -14,6 +14,7 @@ import net.minecraft.world.inventory.AbstractCraftingMenu;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
@@ -45,6 +46,10 @@ public final class GhostRecipe {
     /** A ghost the server sent for a menu, not taken by a station yet. */
     private static int arrivedFor = -1;
     private static RecipeDisplay arrived;
+    private static boolean arrivedByHand;
+    private static RecipeDisplayId arrivedId;
+    /** The recipe a tracked hand laid as a ghost to fill by hand, while it is shown; null otherwise. */
+    private static RecipeDisplayId byHand;
 
     /** What each cell takes, as the stacks it goes through; null: nothing. */
     @SuppressWarnings("unchecked")
@@ -62,6 +67,29 @@ public final class GhostRecipe {
         }
         arrivedFor = containerId;
         arrived = recipe;
+        arrivedByHand = false;
+        arrivedId = null;
+    }
+
+    /**
+     * Tracked hands (VR): a recipe picked in the book is laid as its ghost only, for the hands to fill by sowing; it stays while
+     * they do, each cell going as it is filled, until the craft is made or another recipe is laid.
+     */
+    static void laidByHand(int containerId, RecipeDisplayId id, RecipeDisplay recipe) {
+        arrivedFor = containerId;
+        arrived = recipe;
+        arrivedByHand = true;
+        arrivedId = id;
+    }
+
+    /** Whether the ghost shown is the one a tracked hand laid of this recipe. */
+    static boolean showsByHand(RecipeDisplayId recipe) {
+        return recipe.equals(byHand);
+    }
+
+    /** Whether the ghost shown was laid by a tracked hand, to be filled by hand: what goes into the grid does not clear it. */
+    boolean isByHand() {
+        return shown && byHand != null;
     }
 
     void frame(StationView view, float dt) {
@@ -73,9 +101,12 @@ public final class GhostRecipe {
         }
         AbstractContainerMenu handle = menu.handle();
         if (handle != null && handle.containerId == arrivedFor) {
-            RecipeDisplay recipe = arrived;
+            RecipeDisplay display = arrived;
+            boolean hand = arrivedByHand;
+            RecipeDisplayId id = arrivedId;
             arrived = null;
-            show(recipe, handle);
+            show(display, handle);
+            byHand = hand && shown ? id : null;
         }
     }
 
@@ -112,6 +143,7 @@ public final class GhostRecipe {
         java.util.Arrays.fill(cells, null);
         result = ItemStack.EMPTY;
         shown = false;
+        byHand = null;
     }
 
     /** Leaving the station: the ghost goes, and one still on its way is dropped. */
