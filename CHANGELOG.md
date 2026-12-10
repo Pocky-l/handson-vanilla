@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.9+1.21.11] - Unreleased
+## [1.2.9+1.21.11] - 2026-12-10
 - In VR ([Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft)) a click into the recipe book's search brings up the headset's keyboard, so recipes can be searched without a real one.
 - With the recipe book open, picking up or laying down an item no longer freezes the game for a moment in packs with many recipes.
 - Fixed: a wall or a post beside a station no longer covers the recipe book hung before you; it is drawn over everything again (with Diegesis 1.0.0-beta.23).
