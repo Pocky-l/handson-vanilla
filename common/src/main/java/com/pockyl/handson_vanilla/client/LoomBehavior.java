@@ -122,6 +122,8 @@ final class LoomBehavior implements StationBehavior {
     private float hover;
     /** The pass under way: seconds into it (negative: none), whether its take went, which way it runs, whether it weaves all. */
     private float pass = -1.0F;
+    /** The node the player's model has its hand on for the weave, or empty. */
+    private String handAt = "";
     private boolean taken;
     private boolean passAll;
     private int dustColor = 0xFFFFFFFF;
@@ -268,6 +270,17 @@ final class LoomBehavior implements StationBehavior {
     public void frame(StationView view, float dt) {
         clock += dt;
         book.frame(view, dt);
+        if (pass >= 0.0F) {
+            // The player's model works as the brush does: its hand at the dye for the dip, then on the cloth until the weave is done.
+            String at = pass < DIP ? DYE : RESULT;
+            if (!at.equals(handAt)) {
+                handAt = at;
+                view.holdNode(at);
+            }
+        } else if (!handAt.isEmpty()) {
+            handAt = "";
+            view.releaseNode();
+        }
         boolean shows = preview != null && pass < 0.0F;
         if (shows && !preview.equals(previewShownKey)) {
             previewShownKey = preview;

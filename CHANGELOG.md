@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.9+1.21.1] - Unreleased
+- In VR ([Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft)) a click into the recipe book's search brings up the headset's keyboard, so recipes can be searched without a real one.
+- With the recipe book open, picking up or laying down an item no longer freezes the game for a moment in packs with many recipes.
+- The players around see you work at every station: sitting at the furnace, hammering at the anvil, painting at the loom and more. On a server it needs Diegesis too.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.23.
+
 ## [1.2.8+1.21.1] - 2026-12-05
 - With [Penchant](https://modrinth.com/mod/penchant)'s table rework on, its own enchanting screen opens at once instead of the enchanting station starting and stepping aside.
 - With [EMI](https://www.curseforge.com/minecraft/mc-mods/emi)'s search bar set to the middle, at a station it now lines up under EMI's item list.

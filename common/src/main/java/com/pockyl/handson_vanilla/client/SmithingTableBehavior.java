@@ -111,10 +111,15 @@ final class SmithingTableBehavior implements StationBehavior {
     private boolean recoiled = true;
     /** Whether the plate had something to make last frame: a new result stirs the hammer. */
     private boolean hadResult;
+    /** Whether the player's model has the hammer in its hand. */
+    private boolean inHand;
     /** What the last blow made, rising off the plate, and the station's clock at the blow. */
     private ItemStack forged = ItemStack.EMPTY;
     private float forgedAt;
     private final HoveringResult result = new HoveringResult(RESULT_SIZE);
+    /** Tracked hands: the hammer taken from where it lies into the main hand, the work struck by swinging it. */
+    private final HandHammer hammerInHand = new HandHammer(HAMMER);
+    private boolean hammerTaken;
     private final StationHands.SlotWatch watch = new StationHands.SlotWatch(TEMPLATE, "template", BASE, "base", ADDITION, "addition");
     /** With Polymorph: what else the plate's pieces make lies beside the result, a click makes it the result. */
     private final RecipeChoice choice = new RecipeChoice(false, 2.4F, 35.0F);
@@ -201,6 +206,10 @@ final class SmithingTableBehavior implements StationBehavior {
             view.node(HAMMER).ifPresent(node -> node.shake(0.15F, 0.15F));
         }
         hadResult = hasResult;
+        if (inHand && (phase == Phase.LYING || phase == Phase.HANGING || phase == Phase.HANGING_BACK)) {
+            inHand = false;
+            view.releaseNode();
+        }
         switch (phase) {
             case HANGING -> {
                 if (view.isInUse() && phaseTime >= TAKE_WAIT) {
@@ -256,6 +265,51 @@ final class SmithingTableBehavior implements StationBehavior {
             default -> {
             }
         }
+        handBlows(view, dt);
+    }
+
+    /**
+     * Tracked hands (VR): the hammer gripped where it lies stays in the main hand while it is shut, and a swing down onto the gear
+     * is the strike, with the mouse's click on the result; opened, the hand lays the hammer back.
+     */
+    private void handBlows(StationView view, float dt) {
+        com.pockyl.diegesis.api.client.TrackedHand hand = view.trackedHand(net.minecraft.world.InteractionHand.MAIN_HAND).orElse(null);
+        if (hammerTaken && (hand == null || !hand.closed() || !hand.stack().isEmpty() || phase != Phase.LYING)) {
+            hammerTaken = false;
+        }
+        if (!hammerTaken) {
+            if (hammerInHand.drop() && phase == Phase.LYING) {
+                pose(view, REST, REST_TURN, LAY_DOWN, true);
+                to(Phase.LAYING);
+                StationHands.play(view, SoundEvents.ITEM_FRAME_ADD_ITEM, HAMMER, 0.2F, 0.9F);
+            }
+            return;
+        }
+        float blow = hammerInHand.frame(view, hand, new Vector3f(ANVIL).add(0.0F, GEAR_TOP, 0.0F), WORK_REACH, dt);
+        if (blow > 0.0F) {
+            strikeAll = false;
+            blow(view);
+            if (!hammerInHand.held()) {
+                // Not held by the other hand, the gear jumps about under the blow.
+                view.node(BASE).ifPresent(node -> node.shake(0.7F, 0.14F));
+            }
+        }
+    }
+
+    /** How far round the gear's middle a blow by hand lands, in pixels. */
+    private static final float WORK_REACH = 4.0F;
+
+    /** A grip of the main hand on the lying hammer takes it into that hand; false when it is no tracked hand's to take. */
+    private boolean takeHammer(StationView view) {
+        boolean free = view.trackedHand(net.minecraft.world.InteractionHand.MAIN_HAND).map(hand -> hand.closed() && hand.stack().isEmpty())
+                .orElse(false);
+        if (!free || phase != Phase.LYING && phase != Phase.LAYING) {
+            return false;
+        }
+        to(Phase.LYING);
+        hammerTaken = true;
+        StationHands.play(view, SoundEvents.ITEM_FRAME_REMOVE_ITEM, HAMMER, 0.2F, 0.9F);
+        return true;
     }
 
     /** A click on the hammer or on the result: a strike, or after the one under way. */
@@ -282,6 +336,8 @@ final class SmithingTableBehavior implements StationBehavior {
     /** Up over the gear, the head raised; the template and the material slide onto the gear meanwhile. */
     private void raise(StationView view, boolean again) {
         strikeAgain = again;
+        // The player's model takes the hammer for the strike; it lets go once the hammer lies again.
+        inHand = inHand || view.holdNode(HAMMER);
         Vector3f over = struck().add(0.0F, RAISE_LIFT, 0.0F);
         pose(view, over, new Vector3f(0.0F, 0.0F, RAISE_TURN), again ? RAISE_AGAIN : RAISE, !again);
         press(view, true, again ? RAISE_AGAIN : RAISE);
@@ -423,6 +479,13 @@ final class SmithingTableBehavior implements StationBehavior {
 
     @Override
     public void onEvent(StationView view, SceneEvent event) {
+        if (event instanceof SceneEvent.Click click && HAMMER.equals(click.node()) && takeHammer(view)) {
+            return;
+        }
+        if (event instanceof SceneEvent.Click click && RESULT.equals(click.node()) && hammerTaken) {
+            // The hammer is in the hand: the gear is struck with it, not by reaching for the result.
+            return;
+        }
         if (event instanceof SceneEvent.Click click && (HAMMER.equals(click.node()) || RESULT.equals(click.node()))) {
             strike(view, Screen.hasShiftDown());
         } else if (event instanceof SceneEvent.Click click && RecipeChoice.place(click.node()) >= 0) {

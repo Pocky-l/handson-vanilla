@@ -26,6 +26,12 @@
   "carry_planes": [
     {"from": [-6, 0], "to": [22, 16], "height": 16, "blend": 3}
   ],
+  "player": {
+    "$comment": "The hollows are low in the front, where the camera looks into them from: the model sits down before the block, its legs spread to either side of the hearth, and leans to the fire to reach in. A block set higher finds it reaching up from where it sits: a model that sits takes no stool.",
+    "idle": "sit",
+    "walk": {"gap": 9},
+    "poses": {"sit": {"body": [6, 0, 0], "head": [4, 0, 0], "right_arm": [20, 4, 0], "left_arm": [20, 4, 0], "right_leg": [81, 4.5, 35], "left_leg": [81, 4.5, 35], "offset": [0, -10, 0]}}
+  },
   "nodes": [
     {
       "id": "body",
