@@ -22,6 +22,11 @@
     "always_open": true,
     "carry_size": 2.6
   },
+  "player": {
+    "$comment": "The free hand rests on the plate's near corner. The hammer is taken by the end of its grip for the strike and laid down again (SmithingTableBehavior puts it into the hand).",
+    "reach": {"rest_left": [14.6, 16.6, 1.4]},
+    "grips": {"hammer": [1.2, 0, 0]}
+  },
   "nodes": [
     {
       "id": "body",

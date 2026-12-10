@@ -22,6 +22,10 @@
     "always_open": true,
     "carry_size": 2.6
   },
+  "player": {
+    "$comment": "The hammer is only there while it strikes: the hand is on the end of its grip from the moment it comes in until it is gone.",
+    "grips": {"hammer": {"at": [1.2, 0, 0], "when": "shown"}}
+  },
   "nodes": [
     {"id": "left", "pos": [10.6, 16.02, 8], "slot": {"slot": "inputs[0]", "ghost": ["minecraft:iron_sword", "minecraft:diamond_pickaxe", "minecraft:iron_chestplate", "minecraft:bow"], "size": 4.8, "item_size": 4.4, "count_facing": "camera", "idle_highlight": 0.55}},
     {"id": "right", "pos": [5.4, 16.02, 8], "slot": {"slot": "inputs[1]", "ghost": ["minecraft:iron_ingot", "minecraft:diamond", "minecraft:enchanted_book"], "size": 4.8, "item_size": 4.4, "count_facing": "camera", "idle_highlight": 0.55}},

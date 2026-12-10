@@ -25,6 +25,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import com.pockyl.diegesis.api.client.DiegesisClient;
 import com.pockyl.diegesis.api.client.StationView;
@@ -110,6 +111,13 @@ final class OpenBook {
 
     /** A point of a resting page under the cursor, in units from its top left; {@code page} is its number. */
     record Hit(int page, float x, float y, boolean right) {
+    }
+
+    /** How far past the written part of a page a touch still counts, as a share of its size. */
+    private static final float TOUCH_MARGIN = 0.2F;
+
+    /** A point over the resting pages: the place under it, how far before the page it is and how far across the book, model pixels. */
+    record Touch(Hit hit, float before, float across) {
     }
 
     final int unitsWide;
@@ -539,6 +547,29 @@ final class OpenBook {
                 0.0F, -unit, 0.0F, 0.0F,
                 out.x * unit, out.y * unit, out.z * unit, 0.0F,
                 origin.x, origin.y, origin.z, 1.0F);
+    }
+
+    /**
+     * Where a point of the book node's space (as the pointer is for {@link #hit}: a tracked palm) lies over the resting pages:
+     * the page and place under it, how far before that page it is (behind it below zero) and how far across the book it is,
+     * in the model's pixels; empty when it is over neither page.
+     */
+    Optional<Touch> touch(Vector3fc point, Matrix4f toNode, float open, float right, float left) {
+        Vector3f inModel = new Matrix4f(toNode).invert().transformPosition(new Vector3f(point));
+        Touch best = null;
+        for (boolean rightPage : new boolean[] {true, false}) {
+            Matrix4f page = canvasMatrix(open, rightPage ? right : left, REST_LIFT);
+            Vector3f units = new Matrix4f(page).invert().transformPosition(new Vector3f(inModel));
+            float before = units.z * unit;
+            // The margins and the gutter round the written part are the page too.
+            float marginX = unitsWide * TOUCH_MARGIN;
+            float marginY = unitsHigh * TOUCH_MARGIN;
+            boolean over = units.x >= -marginX && units.x < unitsWide + marginX && units.y >= -marginY && units.y < unitsHigh + marginY;
+            if (over && (best == null || Math.abs(before) < Math.abs(best.before()))) {
+                best = new Touch(new Hit(2 * spread + (rightPage ? 1 : 0), units.x, units.y, rightPage), before, inModel.x);
+            }
+        }
+        return Optional.ofNullable(best);
     }
 
     /** Where a point of the resting right or left page is in the model's pixels ({@code x, y} units). */

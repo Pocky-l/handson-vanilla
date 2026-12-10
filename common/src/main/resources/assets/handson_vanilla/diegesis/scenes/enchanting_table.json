@@ -22,6 +22,10 @@
     "always_open": true,
     "carry_size": 2.6
   },
+  "player": {
+    "$comment": "Bent over the book, the free hand propped on the table.",
+    "idle": "lean"
+  },
   "nodes": [
     {
       "id": "body",

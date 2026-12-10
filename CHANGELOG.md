@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.9] - Unreleased
+- In VR ([Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft)) a click into the recipe book's search brings up the headset's keyboard, so recipes can be searched without a real one.
+- The players around see you work at every station: sitting at the furnace, hammering at the anvil, painting at the loom and more. On a server it needs Diegesis too.
+- With [Visual Workbench](https://www.curseforge.com/minecraft/mc-mods/visual-workbench) on 1.20.1 the crafting table is worked by hand as it should be: its own screen opened instead.
+- With the recipe book open, picking up or laying down an item no longer freezes the game for a moment in packs with many recipes.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.23.
+
 ## [1.2.8] - 2026-12-05
 - With [EMI](https://www.curseforge.com/minecraft/mc-mods/emi)'s search bar set to the middle, at a station it now lines up under EMI's item list.
 - With [Reliable EMI (REMI)](https://www.curseforge.com/minecraft/mc-mods/reliable-emi), its creative tabs over EMI's list show and work at the stations instead of leaving a gap.

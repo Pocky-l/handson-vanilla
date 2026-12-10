@@ -1,6 +1,8 @@
 package com.pockyl.handson_vanilla.client;
 
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.BrewingStandMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -11,9 +13,11 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import com.pockyl.diegesis.api.client.DiegesisParticles;
+import com.pockyl.diegesis.api.client.HandFeel;
 import com.pockyl.diegesis.api.client.MenuAccess;
 import com.pockyl.diegesis.api.client.StationBehavior;
 import com.pockyl.diegesis.api.client.StationView;
+import com.pockyl.diegesis.api.client.TrackedHand;
 import com.pockyl.diegesis.api.state.SlotRef;
 
 import java.util.List;
@@ -54,6 +58,10 @@ final class BrewingStandBehavior implements StationBehavior {
     private float dropIn;
     private float flameIn;
     private float shownScale = 1.0F;
+    /** Tracked hands: what lay in the bottle holders last frame; per hand, its height last frame and whether it may sprinkle. */
+    private final ItemStack[] seenBottles = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
+    private final float[] pinchY = {Float.NaN, Float.NaN};
+    private final boolean[] pinchReady = {true, true};
 
     @Override
     public void onSceneReady(StationView view) {
@@ -121,6 +129,7 @@ final class BrewingStandBehavior implements StationBehavior {
     @Override
     public void frame(StationView view, float dt) {
         view.node(BODY).ifPresent(node -> node.setVisible(view.isBlockHidden()));
+        handWork(view, dt);
         BrewingStandMenu menu = brewing(view);
         int ticks = menu == null ? 0 : menu.getBrewingTicks();
         boolean brewing = ticks > 0;
@@ -164,6 +173,56 @@ final class BrewingStandBehavior implements StationBehavior {
             view.spawnParticles(DiegesisParticles.FLAME, rodFoot, new Vector3f(0.0F, 1.5F, 0.0F), 0.3F, 1, FLAME_COLOR);
         }
     }
+
+    /**
+     * Tracked hands (VR): a bottle set into its holder by hand (sown from the fist) clinks there. Blaze powder in a fist held over
+     * the stand is sprinkled by a short shake down: each one lays a pinch, one powder, into the fuel, falling from the hand.
+     */
+    private void handWork(StationView view, float dt) {
+        if (!view.trackedHand().isPresent()) {
+            for (int i = 0; i < seenBottles.length; i++) {
+                seenBottles[i] = view.state().getItem(SlotRef.of(BOTTLES, i)).copy();
+            }
+            return;
+        }
+        for (int i = 0; i < seenBottles.length; i++) {
+            ItemStack bottle = view.state().getItem(SlotRef.of(BOTTLES, i));
+            if (seenBottles[i].isEmpty() && !bottle.isEmpty()) {
+                StationHands.play(view, SoundEvents.GLASS_HIT, BOTTLE_NODES[i], 0.4F, 1.6F + 0.2F * StationHands.random(view));
+            }
+            seenBottles[i] = bottle.copy();
+        }
+        if (dt < 0.004F) {
+            return;
+        }
+        for (InteractionHand hand : InteractionHand.values()) {
+            int i = hand.ordinal();
+            TrackedHand tracked = view.trackedHand(hand).orElse(null);
+            Vector3fc palm = tracked == null ? null : tracked.position();
+            boolean over = palm != null && tracked.stack().is(Items.BLAZE_POWDER) && Math.abs(palm.x() - 8.0F) <= PINCH_ASIDE
+                    && Math.abs(palm.z() - 8.0F) <= PINCH_ASIDE && palm.y() >= PINCH_ABOVE;
+            float speed = !over || Float.isNaN(pinchY[i]) ? 0.0F : (palm.y() - pinchY[i]) / dt;
+            pinchY[i] = over ? palm.y() : Float.NaN;
+            if (speed > -PINCH_STILL) {
+                pinchReady[i] = true;
+            } else if (pinchReady[i] && speed <= -PINCH_SHAKE) {
+                pinchReady[i] = false;
+                if (view.layFromHand(hand, FUEL, 1) > 0) {
+                    view.spawnParticles(DiegesisParticles.DUST, new Vector3f(palm).add(0.0F, -0.5F, 0.0F), new Vector3f(0.0F, -6.0F, 0.0F),
+                            1.2F, 6, POWDER_COLOR);
+                    StationHands.play(view, SoundEvents.SAND_HIT, FUEL, 0.3F, 1.5F + 0.2F * StationHands.random(view));
+                    view.feelHand(hand, HandFeel.TICK, 0.6F);
+                }
+            }
+        }
+    }
+
+    /** A pinch is sprinkled over the stand (this far round its middle, from this height up, pixels) by a shake down this fast. */
+    private static final float PINCH_ASIDE = 8.0F;
+    private static final float PINCH_ABOVE = 10.0F;
+    private static final float PINCH_SHAKE = 18.0F;
+    private static final float PINCH_STILL = 2.0F;
+    private static final int POWDER_COLOR = 0xFFFFB030;
 
     private static BrewingStandMenu brewing(StationView view) {
         MenuAccess menu = view.menu();

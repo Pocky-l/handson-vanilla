@@ -114,6 +114,9 @@ final class AnvilBehavior implements StationBehavior {
     private ItemStack forged = ItemStack.EMPTY;
     private float forgedAt;
     private final HoveringResult result = new HoveringResult(RESULT_SIZE);
+    /** Tracked hands: the hammer in the main hand, and how much the work has had of the blows it needs. */
+    private final HandHammer hammerInHand = new HandHammer(HAMMER);
+    private float worked;
     private final StationHands.SlotWatch watch = new StationHands.SlotWatch(LEFT, "inputs[0]", RIGHT, "inputs[1]");
 
     @Override
@@ -250,6 +253,7 @@ final class AnvilBehavior implements StationBehavior {
             }
         }
         endTypingOnClickAway(view);
+        handBlows(view, dt);
         ItemStack made = menu == null ? ItemStack.EMPTY : menu.getSlot(RESULT_SLOT).getItem();
         view.node(RESULT).ifPresent(node -> result.frame(node, made, !beingTaken(), dt));
         hear(view);
@@ -364,6 +368,60 @@ final class AnvilBehavior implements StationBehavior {
         to(Phase.ENTERING);
     }
 
+    /**
+     * Tracked hands (VR): with a result to pay for and nothing in its fist, the main hand has the hammer, and the work is struck
+     * by swinging it down onto the piece. Each blow gives as much as it was hard; the one that completes the work (about three
+     * good ones) takes the result with the mouse's click, and the piece rises forged. Their sound is the hand's own blows.
+     */
+    private void handBlows(StationView view, float dt) {
+        com.pockyl.diegesis.api.client.TrackedHand hand = view.trackedHand(net.minecraft.world.InteractionHand.MAIN_HAND).orElse(null);
+        boolean ready = hand != null && hand.stack().isEmpty() && phase == Phase.IDLE && !typing && canTake(view, false);
+        if (!ready) {
+            if (hammerInHand.drop() && phase == Phase.IDLE) {
+                view.node(HAMMER).ifPresent(node -> node.setVisible(false));
+            }
+            if (hand == null || !canTake(view, false)) {
+                worked = 0.0F;
+            }
+            return;
+        }
+        Vector3f work = view.node(LEFT).map(node -> new Vector3f(node.definition().transform().pos())).orElse(new Vector3f(8.0F, 16.0F, 8.0F))
+                .add(0.0F, WORK_TOP, 0.0F);
+        float blow = hammerInHand.frame(view, hand, work, WORK_REACH, dt);
+        if (blow <= 0.0F) {
+            return;
+        }
+        worked += blow;
+        if (worked < WORK) {
+            tap(view, work, blow);
+            return;
+        }
+        worked = 0.0F;
+        strikeAll = false;
+        blowIndex = BLOWS - 1;
+        AnvilSound.mute(view.pos());
+        take(view);
+        knock(view);
+        StationHands.play(view, SoundEvents.ANVIL_PLACE, LEFT, 0.45F, 1.15F);
+    }
+
+    /** A blow by hand that does not yet finish the work: sparks and a ring as hard as it was, the piece jumps. */
+    private void tap(StationView view, Vector3f work, float strength) {
+        Vector3f at = new Vector3f(work).add(0.0F, 0.6F, 0.0F);
+        view.spawnParticles(DiegesisParticles.SPARK, at, new Vector3f(0.0F, 14.0F * strength, 0.0F), 10.0F, Math.round(4 + 8 * strength),
+                SPARK_COLOR);
+        // Not held by the other hand, the piece jumps about under the blow.
+        float jump = hammerInHand.held() ? 0.35F : 0.8F;
+        view.node(LEFT).ifPresent(node -> node.shake(jump * strength, 0.12F));
+        StationHands.play(view, SoundEvents.ANVIL_PLACE, LEFT, 0.12F + 0.25F * strength, 1.3F);
+        StationHands.swing();
+    }
+
+    /** The work's top over the left piece's place, how far round it a blow lands, and how much it needs (a full blow is 1). */
+    private static final float WORK_TOP = 0.4F;
+    private static final float WORK_REACH = 3.5F;
+    private static final float WORK = 2.2F;
+
     /** Up for the next blow; it waits raised until its blow in the sound is due. */
     private void raise(StationView view) {
         pose(view, new Vector3f(0.0F, RAISE_LIFT, 0.0F), RAISE_TURN, RAISE, false);
@@ -470,6 +528,10 @@ final class AnvilBehavior implements StationBehavior {
             return;
         }
         if (RESULT.equals(click.node())) {
+            if (hammerInHand.inHand()) {
+                // The hammer is in the hand: the work is struck with it, not by reaching for the result.
+                return;
+            }
             strike(view, Screen.hasShiftDown());
         } else if (NAME.equals(click.node())) {
             startTyping(view);

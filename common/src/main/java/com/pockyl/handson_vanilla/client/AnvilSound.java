@@ -14,6 +14,9 @@ public final class AnvilSound {
     private static BlockPos at;
     private static float pitch;
     private static boolean fresh;
+    /** An anvil whose own sound is not played here for a while: its blows were the player's own, struck by hand. */
+    private static BlockPos muted;
+    private static long mutedUntil;
 
     private AnvilSound() {
     }
@@ -33,6 +36,20 @@ public final class AnvilSound {
         fresh = false;
         return at.closerThan(pos, 1.5) ? pitch : 0.0F;
     }
+
+    /** The server's sound for a take at the anvil at {@code pos} in the next moment is not played: the hand struck its blows. */
+    static void mute(BlockPos pos) {
+        muted = pos.immutable();
+        mutedUntil = net.minecraft.Util.getMillis() + MUTED_FOR;
+    }
+
+    /** From {@code AnvilSoundMixin}: whether the sound starting at a place is one the hand's blows stand for. */
+    public static boolean isMuted(double x, double y, double z) {
+        return muted != null && net.minecraft.Util.getMillis() < mutedUntil && muted.closerThan(BlockPos.containing(x, y, z), 1.5);
+    }
+
+    /** How long after a take by hand its sound is not played, in milliseconds: the server's answer and a slow ping. */
+    private static final long MUTED_FOR = 1500L;
 
     /** Forgets a sound not yet polled: one from before a strike is not its own. */
     static void forget() {

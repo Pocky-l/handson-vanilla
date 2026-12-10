@@ -42,6 +42,9 @@ public final class GhostRecipe {
     /** A ghost the server sent for a menu, not taken by a station yet. */
     private static int arrivedFor = -1;
     private static ResourceLocation arrived;
+    private static boolean arrivedByHand;
+    /** The recipe a tracked hand laid as a ghost to fill by hand, while it is shown; null otherwise. */
+    private static ResourceLocation byHand;
 
     private final Ingredient[] cells = new Ingredient[CELLS];
     private ItemStack result = ItemStack.EMPTY;
@@ -57,6 +60,27 @@ public final class GhostRecipe {
         }
         arrivedFor = containerId;
         arrived = recipe;
+        arrivedByHand = false;
+    }
+
+    /**
+     * Tracked hands (VR): a recipe picked in the book is laid as its ghost only, for the hands to fill by sowing; it stays while
+     * they do, each cell going as it is filled, until the craft is made or another recipe is laid.
+     */
+    static void laidByHand(int containerId, ResourceLocation recipe) {
+        arrivedFor = containerId;
+        arrived = recipe;
+        arrivedByHand = true;
+    }
+
+    /** Whether the ghost shown is the one a tracked hand laid of this recipe. */
+    static boolean showsByHand(ResourceLocation recipe) {
+        return recipe.equals(byHand);
+    }
+
+    /** Whether the ghost shown was laid by a tracked hand, to be filled by hand: what goes into the grid does not clear it. */
+    boolean isByHand() {
+        return shown && byHand != null;
     }
 
     void frame(StationView view, float dt) {
@@ -69,8 +93,10 @@ public final class GhostRecipe {
         AbstractContainerMenu handle = menu.handle();
         if (handle != null && handle.containerId == arrivedFor) {
             ResourceLocation id = arrived;
+            boolean hand = arrivedByHand;
             arrived = null;
             view.level().getRecipeManager().byKey(id).ifPresent(recipe -> show(recipe, handle));
+            byHand = hand && shown ? id : null;
         }
     }
 
@@ -102,6 +128,7 @@ public final class GhostRecipe {
         java.util.Arrays.fill(cells, null);
         result = ItemStack.EMPTY;
         shown = false;
+        byHand = null;
     }
 
     /** Leaving the station: the ghost goes, and one still on its way is dropped. */

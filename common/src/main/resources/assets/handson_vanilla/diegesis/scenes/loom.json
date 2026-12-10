@@ -30,6 +30,11 @@
     "always_open": true,
     "carry_size": 2.6
   },
+  "player": {
+    "$comment": "The free hand rests on the loom's near corner. A weave is done by hand: the hand goes to the dye for the dip and then lies on the middle of the cloth until the layer is painted (LoomBehavior puts them into the hand).",
+    "reach": {"rest_left": [15, 16.6, 1.2]},
+    "grips": {"dye": [0, 1.2, 0], "result": [0, 0.6, -4.8]}
+  },
   "nodes": [
     {
       "id": "banner",
