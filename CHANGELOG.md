@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.8+26.3] - Unreleased
+- In VR ([Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft)) a click into the recipe book's search brings up the headset's keyboard, so recipes can be searched without a real one.
+- With the recipe book open, picking up or laying down an item no longer freezes the game for a moment in packs with many recipes.
+- Fixed: a wall or a post beside a station no longer covers the recipe book hung before you; it is drawn over everything again (with Diegesis 1.0.0-beta.23).
+- The players around see you work at every station: sitting at the furnace, hammering at the anvil, painting at the loom and more. On a server it needs Diegesis too.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.23.
+
 ## [1.2.7+26.3] - 2026-12-05
 - The crafting table now offers what other mods' special recipes take, such as Aquaculture 2's fish to cut into fillets with a fillet knife (in singleplayer: a server sends no recipes).
 - With [Penchant](https://modrinth.com/mod/penchant)'s table rework on, its own enchanting screen opens at once instead of the enchanting station starting and stepping aside.

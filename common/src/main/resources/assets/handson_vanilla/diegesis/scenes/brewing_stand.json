@@ -22,6 +22,11 @@
     "always_open": true,
     "carry_size": 3.0
   },
+  "player": {
+    "$comment": "The bottles hang low over their pads: the model stands close and bows deeper than elsewhere to get its hand to them. It stands, as its camera does (sitting clear of the pads put the rod out of reach).",
+    "walk": {"gap": 0},
+    "reach": {"lean": 38}
+  },
   "nodes": [
     {
       "id": "body",

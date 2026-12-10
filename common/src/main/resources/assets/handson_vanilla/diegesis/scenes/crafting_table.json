@@ -22,6 +22,10 @@
     "always_open": true,
     "carry_size": 2.4
   },
+  "player": {
+    "$comment": "The free hand rests on the table's near corner, clear of the grid.",
+    "reach": {"rest_left": [14.4, 16.6, 1.4]}
+  },
   "nodes": [
     {"id": "grid", "pos": [8, 16, 8]},
     {"id": "grid_0", "pos": [11, 16.02, 11], "slot": {"slot": "grid[0]", "size": 2.2, "item_size": 2.2}},

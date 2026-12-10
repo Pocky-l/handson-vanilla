@@ -24,6 +24,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.LecternBlock;
@@ -34,10 +35,12 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import com.pockyl.diegesis.api.client.DiegesisClient;
+import com.pockyl.diegesis.api.client.HandFeel;
 import com.pockyl.diegesis.api.client.MenuAccess;
 import com.pockyl.diegesis.api.client.NodePainter;
 import com.pockyl.diegesis.api.client.StationBehavior;
 import com.pockyl.diegesis.api.client.StationView;
+import com.pockyl.diegesis.api.client.TrackedHand;
 import com.pockyl.diegesis.api.event.SceneEvent;
 import com.pockyl.handson_vanilla.HandsOnVanilla;
 
@@ -212,6 +215,7 @@ final class LecternBehavior implements StationBehavior {
                 hoveredStyle = footArrow == 0 ? styleAt(hit) : null;
             }
         }
+        handTurn(view, menu);
         // A link's hover text, as vanilla's book shows it under the cursor.
         Component wanted = hoverText(hoveredStyle);
         if (!java.util.Objects.equals(wanted, tip)) {
@@ -333,7 +337,10 @@ final class LecternBehavior implements StationBehavior {
             return;
         }
         if (footArrow != 0) {
-            turnBy(footArrow);
+            // Tracked hands turn a page by taking it at its edge (handTurn): the grip there is that, not a click on the arrow.
+            if (!view.trackedHand().isPresent()) {
+                turnBy(footArrow);
+            }
             return;
         }
         if (hoveredStyle != null && hoveredStyle.getClickEvent() != null) {
@@ -346,6 +353,63 @@ final class LecternBehavior implements StationBehavior {
             request(hit.page(), false);
         }
     }
+
+    /**
+     * Tracked hands (VR): a hand shut on a page near its outer edge takes that page (the right one to go on, the left one to go
+     * back, when there is a page that way), and carried over the spine to the other side it turns it, with the lectern's page
+     * request as the arrows send it. Opened before the spine, the page is let go where it was.
+     */
+    private void handTurn(StationView view, LecternMenu menu) {
+        Vector3fc node = nodePos(view);
+        for (InteractionHand hand : InteractionHand.values()) {
+            int i = hand.ordinal();
+            TrackedHand tracked = menu == null || taking ? null : view.trackedHand(hand).orElse(null);
+            boolean closed = tracked != null && tracked.closed();
+            boolean shut = closed && !wasShut[i];
+            wasShut[i] = closed;
+            if (tracked == null || !closed) {
+                pageTaken[i] = 0;
+                continue;
+            }
+            java.util.Optional<OpenBook.Touch> touch = book.touch(new Vector3f(tracked.position()).sub(node), toNode(view), open(),
+                    rightSheet(view), -rightSheet(view));
+            if (touch.isEmpty()) {
+                continue;
+            }
+            if (shut && pageTaken[i] == 0 && Math.abs(touch.get().before() * WorldBooks.SCALE) <= EDGE_NEAR) {
+                OpenBook.Hit at = touch.get().hit();
+                boolean outer = at.right() ? at.x() >= UNITS_WIDE * (1.0F - EDGE_SHARE) : at.x() < UNITS_WIDE * EDGE_SHARE;
+                int way = at.right() ? 1 : -1;
+                int to = book.spread() + way;
+                if (outer && to >= 0 && to < spreads()) {
+                    pageTaken[i] = way;
+                    view.feelHand(hand, HandFeel.POP, 0.5F);
+                    StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, NODE, 0.15F, 1.4F);
+                }
+                continue;
+            }
+            // Over the other page, clear of the spine: the page has gone over.
+            OpenBook.Hit over = touch.get().hit();
+            boolean across = pageTaken[i] > 0 ? !over.right() && over.x() < UNITS_WIDE * (1.0F - SPINE_PAST)
+                    : pageTaken[i] < 0 && over.right() && over.x() >= UNITS_WIDE * SPINE_PAST;
+            if (across) {
+                turnBy(pageTaken[i]);
+                pageTaken[i] = 0;
+                view.feelHand(hand, HandFeel.TICK, 1.0F);
+            }
+        }
+    }
+
+    /**
+     * A page is taken by a hand shutting this near it (scene pixels), in this share of its width at the outer edge, and turned
+     * once carried over the other page this share of its width past the spine.
+     */
+    private static final float EDGE_NEAR = 2.5F;
+    private static final float EDGE_SHARE = 0.3F;
+    private static final float SPINE_PAST = 0.3F;
+    /** Per tracked hand: whether it was shut last frame, and the page it holds (1 the right one, -1 the left one). */
+    private final boolean[] wasShut = new boolean[2];
+    private final int[] pageTaken = new int[2];
 
     /**
      * A link of the text, as vanilla's book screen follows it ({@code BookViewScreen.handleClickEvent}): another page, or what the game

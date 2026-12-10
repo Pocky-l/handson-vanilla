@@ -7,6 +7,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.GrindstoneMenu;
@@ -17,11 +18,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import com.pockyl.diegesis.api.client.DiegesisParticles;
+import com.pockyl.diegesis.api.client.HandFeel;
 import com.pockyl.diegesis.api.client.MenuAccess;
 import com.pockyl.diegesis.api.client.StationBehavior;
 import com.pockyl.diegesis.api.client.StationView;
+import com.pockyl.diegesis.api.client.TrackedHand;
 import com.pockyl.diegesis.api.event.SceneEvent;
 import com.pockyl.diegesis.api.state.SlotRef;
 
@@ -74,6 +78,8 @@ final class GrindstoneBehavior implements StationBehavior {
     private enum Phase { IDLE, PRESSING, GRINDING, LETTING_GO }
 
     private Phase phase = Phase.IDLE;
+    /** Whether the player's model holds a piece to the stone. */
+    private boolean inHand;
     private float phaseTime;
     private float clock;
     private float sparksIn;
@@ -96,6 +102,14 @@ final class GrindstoneBehavior implements StationBehavior {
     private boolean faceOn;
     private float side;
     private final HoveringResult result = new HoveringResult(RESULT_SIZE);
+    /**
+     * Tracked hands (VR): the hand that holds the wheel's rim, or null; where round the axle it was last frame (radians), and
+     * how far the wheel has been turned by it since the last grind.
+     */
+    private InteractionHand cranking;
+    private float crankAngle = Float.NaN;
+    private float cranked;
+    private float crankFeltIn;
 
     @Override
     public void onSceneReady(StationView view) {
@@ -208,6 +222,10 @@ final class GrindstoneBehavior implements StationBehavior {
         GrindstoneMenu menu = grindstone(view);
         ItemStack made = menu == null ? ItemStack.EMPTY : menu.getSlot(RESULT_SLOT).getItem();
         view.node(RESULT).ifPresent(node -> result.frame(node, made, !(phase == Phase.GRINDING && !taken), dt));
+        if (inHand && (phase == Phase.IDLE || phase == Phase.LETTING_GO)) {
+            inHand = false;
+            view.releaseNode();
+        }
         switch (phase) {
             case PRESSING -> {
                 if (phaseTime >= PRESS) {
@@ -247,7 +265,121 @@ final class GrindstoneBehavior implements StationBehavior {
             default -> {
             }
         }
+        crank(view, dt);
     }
+
+    /**
+     * Tracked hands (VR): a hand shut on the wheel's rim holds it, and circling round the axle turns it as far as the hand goes,
+     * sparks coming off the stone where the stacks are pressed to it and the stone felt by the turn's speed. A full turn with
+     * something to make is the grind, with the mouse's click on the result. Opened or taken off, the hand lets the wheel go.
+     */
+    private void crank(StationView view, float dt) {
+        if (cranking == null) {
+            return;
+        }
+        TrackedHand hand = view.trackedHand(cranking).orElse(null);
+        float angle = hand == null || !hand.closed() || phase != Phase.IDLE ? Float.NaN : rimAngle(hand.position());
+        if (Float.isNaN(angle)) {
+            letGoOfWheel(view);
+            return;
+        }
+        float step = Float.isNaN(crankAngle) ? 0.0F : wrap(angle - crankAngle);
+        crankAngle = angle;
+        if (dt < 0.004F) {
+            return;
+        }
+        cranked += step;
+        float turned = spun + cranked * Mth.RAD_TO_DEG;
+        view.node(WHEEL).ifPresent(node -> node.rotateTo(pitch + turned, yaw, 0.0F, 0.0F));
+        float speed = Math.abs(step) / dt;
+        boolean makes = canTake(view, false);
+        sparksIn -= dt;
+        crankFeltIn -= dt;
+        if (speed > CRANK_SLOWEST && crankFeltIn <= 0.0F) {
+            crankFeltIn = CRANK_FEEL_EVERY;
+            view.feelHand(cranking, HandFeel.GRIND, Mth.clamp(speed / CRANK_FULL, 0.2F, 1.0F) * (makes ? 1.0F : 0.5F));
+        }
+        if (makes && speed > CRANK_SLOWEST && sparksIn <= 0.0F) {
+            sparksIn = SPARKS_EVERY;
+            sparks(view);
+        }
+        if (Math.abs(cranked) >= Mth.TWO_PI) {
+            float sign = Math.signum(cranked);
+            cranked -= sign * Mth.TWO_PI;
+            spun += sign * 360.0F;
+            if (makes) {
+                grindAll = false;
+                take(view);
+                glints = enchanted(view);
+            }
+        }
+    }
+
+    /** Where round the axle the palm is (radians), or NaN when it is not at the rim: off the wheel's edge or beside it. */
+    private float rimAngle(Vector3fc palm) {
+        float turn = yaw * Mth.DEG_TO_RAD;
+        Vector3f axle = new Vector3f(Mth.cos(turn), 0.0F, -Mth.sin(turn));
+        Vector3f across = new Vector3f(Mth.sin(turn), 0.0F, Mth.cos(turn));
+        Vector3f from = new Vector3f(palm).sub(middle);
+        float along = from.dot(axle);
+        float up = from.y;
+        float out = from.dot(across);
+        float round = Mth.sqrt(up * up + out * out);
+        if (Math.abs(along) > WHEEL_HALF.x() + RIM_BESIDE || round < WHEEL_HALF.y() - RIM_INSIDE || round > WHEEL_HALF.y() + RIM_OUTSIDE) {
+            return Float.NaN;
+        }
+        return (float) Math.atan2(out, up);
+    }
+
+    private static float wrap(float radians) {
+        return Mth.wrapDegrees(radians * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
+    }
+
+    /** A grip on the wheel by a free tracked hand at its rim takes hold of it; false when no such hand is there. */
+    private boolean holdWheel(StationView view) {
+        if (phase != Phase.IDLE) {
+            return false;
+        }
+        for (InteractionHand hand : InteractionHand.values()) {
+            boolean free = view.trackedHand(hand).map(tracked -> tracked.closed() && tracked.stack().isEmpty()
+                    && !Float.isNaN(rimAngle(tracked.position()))).orElse(false);
+            if (free) {
+                cranking = hand;
+                crankAngle = Float.NaN;
+                cranked = 0.0F;
+                glints = enchanted(view);
+                if (canTake(view, false)) {
+                    held(view, TOUCH_OFF, PRESS);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The hand let go of the wheel: the stacks come off the stone, the turn so far stays where it is. */
+    private void letGoOfWheel(StationView view) {
+        spun += cranked * Mth.RAD_TO_DEG;
+        cranked = 0.0F;
+        cranking = null;
+        crankAngle = Float.NaN;
+        held(view, HELD_OFF, LET_GO);
+    }
+
+    private static boolean enchanted(StationView view) {
+        GrindstoneMenu menu = grindstone(view);
+        return menu != null && (menu.getSlot(0).getItem().isEnchanted() || menu.getSlot(1).getItem().isEnchanted()
+                || menu.getSlot(0).getItem().is(Items.ENCHANTED_BOOK) || menu.getSlot(1).getItem().is(Items.ENCHANTED_BOOK));
+    }
+
+    /** The palm is at the rim this far inside the wheel's edge, this far out of it, and this far beside its faces, in pixels. */
+    private static final float RIM_INSIDE = 3.0F;
+    private static final float RIM_OUTSIDE = 3.0F;
+    private static final float RIM_BESIDE = 2.5F;
+    /** A turn of the wheel by hand slower than this (radians a second) grinds nothing; at this speed it is felt in full. */
+    private static final float CRANK_SLOWEST = 0.8F;
+    private static final float CRANK_FULL = 6.0F;
+    private static final float CRANK_FEEL_EVERY = 0.05F;
 
     /** A click on the wheel or on the result: a grind, or after the one under way; with nothing to make, a quarter turn. */
     private void grind(StationView view, boolean all) {
@@ -276,6 +408,10 @@ final class GrindstoneBehavior implements StationBehavior {
         }
         held(view, TOUCH_OFF, PRESS);
         to(Phase.PRESSING);
+        if (menu != null && !inHand) {
+            // The player's model holds what is ground to the stone: the first piece there is.
+            inHand = view.holdNode(INPUTS[menu.getSlot(0).hasItem() ? 0 : 1]);
+        }
     }
 
     /** The touch: the vanilla click on the result; the stacks shake against the stone, the arm moves. */
@@ -336,7 +472,15 @@ final class GrindstoneBehavior implements StationBehavior {
 
     @Override
     public void onEvent(StationView view, SceneEvent event) {
+        // The result hovers just over the wheel's top: a hand reaching there for the rim takes hold of the wheel all the same.
+        if (event instanceof SceneEvent.Click click && (WHEEL.equals(click.node()) || RESULT.equals(click.node())) && holdWheel(view)) {
+            return;
+        }
         if (event instanceof SceneEvent.Click click && (WHEEL.equals(click.node()) || RESULT.equals(click.node()))) {
+            if (cranking != null) {
+                // The wheel is in a hand: it grinds as it is turned.
+                return;
+            }
             grind(view, Minecraft.getInstance().hasShiftDown());
         }
     }

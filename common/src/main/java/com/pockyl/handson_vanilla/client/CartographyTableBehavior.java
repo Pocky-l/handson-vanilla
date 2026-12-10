@@ -247,6 +247,7 @@ final class CartographyTableBehavior implements StationBehavior {
 
     /** The work is over or given up: the second piece is back in its place and seen. */
     private void endWork(StationView view) {
+        view.releaseNode();
         working = Kind.NONE;
         workAt = -1.0F;
         landed = false;
@@ -310,6 +311,8 @@ final class CartographyTableBehavior implements StationBehavior {
         working = kind;
         workAt = clock;
         workAll = all;
+        // The player's model does the work: its hand on the second piece, carrying it onto the map or drawing on it.
+        view.holdNode(EXTRA);
         landed = false;
         StationHands.swing();
         if (kind == Kind.COPY) {
