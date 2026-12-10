@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.9+1.21.1] - Unreleased
+## [1.2.9+1.21.1] - 2026-12-10
 - In VR ([Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft)) a click into the recipe book's search brings up the headset's keyboard, so recipes can be searched without a real one.
 - With the recipe book open, picking up or laying down an item no longer freezes the game for a moment in packs with many recipes.
 - The players around see you work at every station: sitting at the furnace, hammering at the anvil, painting at the loom and more. On a server it needs Diegesis too.
