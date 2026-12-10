@@ -16,6 +16,10 @@
     "highlight_color": "#26FFFFFF",
     "hover_outline": false
   },
+  "player": {
+    "$comment": "Reading: bent over the book, the free hand propped on the lectern.",
+    "idle": "lean"
+  },
   "nodes": [
     {
       "id": "book",

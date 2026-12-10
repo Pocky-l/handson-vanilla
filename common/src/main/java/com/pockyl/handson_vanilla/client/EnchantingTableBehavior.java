@@ -16,6 +16,7 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -27,10 +28,12 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import com.pockyl.diegesis.api.client.DiegesisParticles;
+import com.pockyl.diegesis.api.client.HandFeel;
 import com.pockyl.diegesis.api.client.MenuAccess;
 import com.pockyl.diegesis.api.client.NodePainter;
 import com.pockyl.diegesis.api.client.StationBehavior;
 import com.pockyl.diegesis.api.client.StationView;
+import com.pockyl.diegesis.api.client.TrackedHand;
 import com.pockyl.diegesis.api.event.SceneEvent;
 
 import java.util.ArrayList;
@@ -450,6 +453,7 @@ final class EnchantingTableBehavior implements StationBehavior {
             }
             cornerHovered = rerollShown && onCorner(view);
         }
+        handWork(view, dt);
         if (cornerHovered != wasOnCorner) {
             // Easy Magic's own words over its corner, as over its button.
             boolean on = cornerHovered;
@@ -678,10 +682,11 @@ final class EnchantingTableBehavior implements StationBehavior {
     private int rowUnder(StationView view) {
         Pose pose = pose(view);
         Optional<OpenBook.Hit> hit = book.hit(view, BOOK, pose.toNode(view), pose.open, pose.right, pose.left);
-        if (hit.isEmpty()) {
-            return -1;
-        }
-        float y = hit.get().y();
+        return hit.isEmpty() ? -1 : rowAt(hit.get().y());
+    }
+
+    /** The offer whose row is at {@code y} units down a page, -1 for none. */
+    private int rowAt(float y) {
         for (int row = 0; row < 3; row++) {
             if (y >= rowTops[row] && y < rowTops[row + 1]) {
                 return costs[row] > 0 ? row : -1;
@@ -718,9 +723,13 @@ final class EnchantingTableBehavior implements StationBehavior {
             reroll(view, menu, access);
             return;
         }
-        int row = rowUnder(view);
+        pressRow(view, menu, access, rowUnder(view));
+    }
+
+    /** The offer in {@code row} asked for; false when there is none there or it cannot be paid (refused as for a click). */
+    private boolean pressRow(StationView view, EnchantmentMenu menu, MenuAccess access, int row) {
         if (row < 0) {
-            return;
+            return false;
         }
         if (!canPay(menu, row)) {
             view.node(BOOK).ifPresent(node -> node.shake(0.3F, 0.2F));
@@ -732,7 +741,7 @@ final class EnchantingTableBehavior implements StationBehavior {
                 levelRedUntil = clock + LEVEL_FLASH;
             }
             StationHands.play(view, SoundEvents.BOOK_PUT, BOOK, 0.25F, 0.8F);
-            return;
+            return false;
         }
         access.pressButton(row);
         pressedAt = clock;
@@ -746,6 +755,132 @@ final class EnchantingTableBehavior implements StationBehavior {
         streamRow = row;
         streamStart = clock;
         StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, BOOK, 0.4F, 0.7F);
+        return true;
+    }
+
+    /**
+     * Tracked hands (VR): a palm brought onto a page over an offer's row chooses it, as a click on it (Easy Magic's corner too);
+     * a palm drawn across the open pages near them turns them: Easy Magic's new offers when it offers them, else a few sheets
+     * riffled the way the hand went, the offers coming back on the new page. Either hand.
+     */
+    private void handWork(StationView view, float dt) {
+        EnchantmentMenu menu = enchanting(view);
+        Vector3fc nodePos = view.node(BOOK).map(n -> n.definition().transform().pos()).orElse(null);
+        if (menu == null || nodePos == null || glide < 1.0F || dt < 0.004F) {
+            return;
+        }
+        Pose pose = pose(view);
+        for (InteractionHand hand : InteractionHand.values()) {
+            int i = hand.ordinal();
+            TrackedHand tracked = view.trackedHand(hand).orElse(null);
+            Optional<OpenBook.Touch> touch = tracked == null ? Optional.empty()
+                    : book.touch(new Vector3f(tracked.position()).sub(nodePos), pose.toNode(view), pose.open, pose.right, pose.left);
+            float before = touch.map(t -> t.before() * pose.scale).orElse(Float.MAX_VALUE);
+            float coming = Float.isNaN(touchBefore[i]) || before == Float.MAX_VALUE ? 0.0F : (touchBefore[i] - before) / dt;
+            touchBefore[i] = before == Float.MAX_VALUE ? Float.NaN : before;
+            boolean near = touch.isPresent() && before >= TOUCH_BEHIND;
+            if (!near || before >= TOUCH_ARM) {
+                pokeArmed[i] = true;
+            }
+            if (near && before <= SWIPE_NEAR) {
+                // Where it was within the last moment: as far across from any of those as a swipe goes is one.
+                float across = touch.get().across() * pose.scale;
+                int way = swept(i, across);
+                if (way != 0) {
+                    swipe(view, menu, way, hand);
+                    swipeCount[i] = 0;
+                    pokeArmed[i] = false;
+                    continue;
+                }
+            } else {
+                swipeCount[i] = 0;
+            }
+            if (near && pokeArmed[i] && before <= TOUCH_AT && coming >= POKE_SPEED) {
+                pokeArmed[i] = false;
+                poke(view, menu, touch.get().hit(), hand);
+            }
+        }
+    }
+
+    /** A palm onto a page: Easy Magic's corner, or the offer of the row under it. */
+    private void poke(StationView view, EnchantmentMenu menu, OpenBook.Hit hit, InteractionHand hand) {
+        MenuAccess access = view.menu();
+        if (access == null || !offersShown() || opened < 0.5F) {
+            return;
+        }
+        float from = CORNER + CORNER_REACH;
+        if (rerollShown && hit.right() && hit.x() >= UNITS_WIDE - from && hit.y() >= UNITS_HIGH - from) {
+            reroll(view, menu, access);
+            view.feelHand(hand, HandFeel.CLICK, 1.0F);
+            return;
+        }
+        int row = rowAt(hit.y());
+        if (row >= 0) {
+            view.feelHand(hand, pressRow(view, menu, access, row) ? HandFeel.CLICK : HandFeel.BUMP, 1.0F);
+        }
+    }
+
+    /**
+     * A hand drawn across the open pages, {@code way} 1 from right to left: Easy Magic's new offers when it gives them, else a
+     * few sheets riffled the way the hand went, the offers written again on the page the last sheet brings.
+     */
+    private void swipe(StationView view, EnchantmentMenu menu, int way, InteractionHand hand) {
+        MenuAccess access = view.menu();
+        if (rerollShown && access != null) {
+            reroll(view, menu, access);
+            view.feelHand(hand, HandFeel.TICK, 1.0F);
+        } else if (offersShown() && opened >= 1.0F) {
+            riffle(view, SWIPE_SHEETS, SWIPE_RIFFLE, way);
+            book.jumpTo(book.spread() + way);
+            offersSpread = book.spread();
+            view.feelHand(hand, HandFeel.TICK, 0.8F);
+        }
+    }
+
+    /**
+     * A palm touches a page this near before it (scene pixels) or a little behind it, coming onto it at least this fast (pixels
+     * a second); it touches again once drawn back this far. A swipe goes this far across the book this near the pages within
+     * this many seconds, and riffles this many sheets over this long.
+     */
+    private static final float TOUCH_AT = 0.8F;
+    private static final float TOUCH_BEHIND = -2.0F;
+    private static final float POKE_SPEED = 6.0F;
+    private static final float TOUCH_ARM = 2.5F;
+    private static final float SWIPE_NEAR = 3.0F;
+    private static final float SWIPE_WIDE = 4.0F;
+    private static final float SWIPE_TIME = 0.35F;
+    private static final int SWIPE_SHEETS = 3;
+    private static final float SWIPE_RIFFLE = 0.45F;
+    /** Per tracked hand: how far before a page it was last frame, whether it may touch again, where and when a swipe began. */
+    private final float[] touchBefore = {Float.NaN, Float.NaN};
+    private final boolean[] pokeArmed = {true, true};
+    private final float[][] swipeAcross = new float[2][SWIPE_SAMPLES];
+    private final float[][] swipeAt = new float[2][SWIPE_SAMPLES];
+    private final int[] swipeCount = new int[2];
+    private static final int SWIPE_SAMPLES = 48;
+
+    /**
+     * Remembers where hand {@code i} is across the book now; 1 when it has gone the width of a swipe from right to left since a
+     * moment ago, -1 the other way, 0 for none.
+     */
+    private int swept(int i, float across) {
+        float[] places = swipeAcross[i];
+        float[] times = swipeAt[i];
+        int count = swipeCount[i];
+        if (count == SWIPE_SAMPLES) {
+            System.arraycopy(places, 1, places, 0, count - 1);
+            System.arraycopy(times, 1, times, 0, count - 1);
+            count--;
+        }
+        places[count] = across;
+        times[count] = clock;
+        swipeCount[i] = count + 1;
+        for (int k = 0; k < count; k++) {
+            if (clock - times[k] <= SWIPE_TIME && Math.abs(across - places[k]) >= SWIPE_WIDE) {
+                return across < places[k] ? 1 : -1;
+            }
+        }
+        return 0;
     }
 
     @Override

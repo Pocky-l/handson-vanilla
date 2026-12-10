@@ -221,8 +221,14 @@ public final class CraftingBook implements RecipeBook.Source {
             // The page answers the finger at once; the items follow when the server has laid them.
             Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                     net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1.4F, 0.35F * VanillaConfig.soundVolume()));
-            CraftingTableBehavior.recipeLaid();
             Shown shown = byDisplay.get(key.display());
+            if (view.trackedHand().isPresent() && shown != null && !GhostRecipe.showsByHand(key.display()) && menu.handle() != null) {
+                // Tracked hands: the first pick lays the recipe's ghost for the hands to fill; picked again, it is laid as the
+                // mouse lays it.
+                GhostRecipe.laidByHand(menu.handle().containerId, key.display(), shown.entry().display());
+                return;
+            }
+            CraftingTableBehavior.recipeLaid();
             lay(menu, key.display(), shown == null ? null : shown.recipe(), Minecraft.getInstance().hasShiftDown());
         }
     }

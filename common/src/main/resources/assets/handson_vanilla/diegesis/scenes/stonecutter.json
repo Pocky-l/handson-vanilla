@@ -30,6 +30,10 @@
     "always_open": true,
     "carry_size": 2.6
   },
+  "player": {
+    "$comment": "The stone is fed through the saw by hand: the hand lies on it from the far end of the cut to the near one (StonecutterBehavior puts it into the hand).",
+    "grips": {"input": [0, 2.4, 0]}
+  },
   "nodes": [
     {
       "id": "input",

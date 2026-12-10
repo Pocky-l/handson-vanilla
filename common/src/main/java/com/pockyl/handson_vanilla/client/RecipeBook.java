@@ -693,7 +693,7 @@ final class RecipeBook implements NodePainter {
 
     /** The player came to the pot: the book is open already, unless they put it away. */
     void opened(StationView view) {
-        if (!wanted && keptOpen() && shown()) {
+        if (!wanted && (keptOpen() || view.trackedHand().isPresent()) && shown()) {
             toggle(view);
         }
     }
@@ -1031,12 +1031,15 @@ final class RecipeBook implements NodePainter {
     /** What the list is read from, in one number: the stacks the player has to craft with, the switch and the tab chosen. */
     private int signature(List<ItemStack> pool, boolean filtering) {
         int signature = Boolean.hashCode(filtering) * 31 + Objects.hashCode(chosenTab);
+        // In any order: a kind of item that only moved to another place of the pool keeps the book as it is.
+        int kinds = 0;
         for (ItemStack stack : pool) {
-            signature = signature * 31 + System.identityHashCode(stack.getItem());
-            signature = signature * 31 + stack.getCount();
-            signature = signature * 31 + stack.getComponentsPatch().hashCode();
+            int kind = System.identityHashCode(stack.getItem());
+            kind = kind * 31 + stack.getCount();
+            kind = kind * 31 + stack.getComponentsPatch().hashCode();
+            kinds += it.unimi.dsi.fastutil.HashCommon.mix(kind);
         }
-        return signature;
+        return signature * 31 + kinds;
     }
 
     /** The keys of the recipes laid from this book lately, newest first, kept in the book's file. */
@@ -1131,18 +1134,43 @@ final class RecipeBook implements NodePainter {
         return variants.get((int) (Util.getMillis() / 1500L % choices));
     }
 
-    /** What the player has to cook with: the inventory, the stack in the hand (a knife taken to cut), and what lies in the station. */
+    /**
+     * What the player has to cook with: the inventory, the stack in the hand (a knife taken to cut, a stack on the cursor of the
+     * station's menu), and what lies in the station, as one stack per kind of item with its total count. Totals, so that an item
+     * only moved (picked up, laid into the grid) leaves the book as it is: it was read again over every recipe at each such move,
+     * a second's freeze at a time in a pack of many recipes (CurseForge, 2026-12-06).
+     */
     private List<ItemStack> pool(StationView view) {
-        List<ItemStack> pool = new ArrayList<>();
+        List<ItemStack> stacks = new ArrayList<>();
         var player = Minecraft.getInstance().player;
         if (player != null) {
             for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
-                pool.add(player.getInventory().getItem(i));
+                stacks.add(player.getInventory().getItem(i));
             }
-            pool.add(player.inventoryMenu.getCarried());
+            stacks.add(player.inventoryMenu.getCarried());
+            if (player.containerMenu != player.inventoryMenu) {
+                stacks.add(player.containerMenu.getCarried());
+            }
         }
-        pool.addAll(source.inStation(view));
-        pool.removeIf(ItemStack::isEmpty);
+        stacks.addAll(source.inStation(view));
+        List<ItemStack> pool = new ArrayList<>();
+        for (ItemStack stack : stacks) {
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ItemStack same = null;
+            for (ItemStack kept : pool) {
+                if (ItemStack.isSameItemSameComponents(kept, stack)) {
+                    same = kept;
+                    break;
+                }
+            }
+            if (same != null) {
+                same.grow(stack.getCount());
+            } else {
+                pool.add(stack.copy());
+            }
+        }
         return pool;
     }
 
@@ -1216,6 +1244,10 @@ final class RecipeBook implements NodePainter {
             restRead = true;
             rest = readRest(node);
         }
+        // Tracked hands (VR) hang the book beside the station, where they move and turn it, as Hands-On Delight's: it never lies
+        // on the table there.
+        boolean byHand = view.trackedHand().isPresent();
+        Rest rest = byHand ? null : this.rest;
         node.setVisible((view.isFocused() || leaving != null || arrivingFrom != null || isWorkedAt(view)) && appear > SPECK);
         if (node.isVisible() && !wasVisible && rest != null) {
             // It comes lying where the player left it; asked for, it then rises and opens.
@@ -1319,6 +1351,14 @@ final class RecipeBook implements NodePainter {
         }
     }
 
+    /** Starts or ends the typing; in a headset its keyboard comes and goes with it. */
+    private void setTyping(boolean value) {
+        if (typing != value) {
+            typing = value;
+            DiegesisClient.textInput(value);
+        }
+    }
+
     /** Whether the book shows a search: being typed, or its text standing on the slip. */
     private boolean searching() {
         return typing || !query.isEmpty();
@@ -1326,7 +1366,7 @@ final class RecipeBook implements NodePainter {
 
     /** The search is over: its text goes, the tabs come back (the book was shut or the station left). */
     private void endSearch() {
-        typing = false;
+        setTyping(false);
         query = "";
     }
 
@@ -1348,13 +1388,13 @@ final class RecipeBook implements NodePainter {
      */
     boolean key(StationView view, int keyCode, int modifiers) {
         if (!wanted || open < 1.0F) {
-            typing = false;
+            setTyping(false);
             return false;
         }
         boolean control = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
         if (typing) {
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                typing = false;
+                setTyping(false);
                 if (query.isBlank()) {
                     stopSearch(view);
                 }
@@ -1405,7 +1445,7 @@ final class RecipeBook implements NodePainter {
 
     /** The search tab clicked again: the text goes and the tabs come back, on the page the tab was left at. */
     private void stopSearch(StationView view) {
-        typing = false;
+        setTyping(false);
         query = "";
         openPlace = null;
         read(view, true);
@@ -1462,6 +1502,9 @@ final class RecipeBook implements NodePainter {
      * it is that small, the kept place stays.
      */
     private void place(StationView view, NodeView node, float dt, boolean settled) {
+        // Tracked hands read and work the book from where they are, by pointing at it; it hangs beside the station for them.
+        node.setPointedAt(true);
+        pointerHeld = view.isPointerHeld();
         pointer = view.pointerOn("book_open", 0.0F).orElse(null);
         boolean taking = hold != null;
         if (taking && (!leftHeld() || !node.isVisible() || !wanted || open < 1.0F)) {
@@ -1531,8 +1574,11 @@ final class RecipeBook implements NodePainter {
      * Whether the left button is down now. The game's own {@code MouseHandler.isLeftPressed} is only kept while no screen is open,
      * and the station is one: it always says up there.
      */
-    private static boolean leftHeld() {
-        return GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+    /** Whether what points at the book is held down: the left mouse button, or the grip of a tracked hand pointing at it. */
+    private boolean pointerHeld;
+
+    private boolean leftHeld() {
+        return pointerHeld;
     }
 
     /** The size the open book is drawn at, against its own: as given, and a little bigger while it is held. */
@@ -2048,7 +2094,7 @@ final class RecipeBook implements NodePainter {
         int foot = footSide();
         if (typing && !overSlip && !overSearch) {
             // A click anywhere else ends the typing, and does what it does.
-            typing = false;
+            setTyping(false);
             if (query.isBlank()) {
                 stopSearch(view);
             }
@@ -2058,12 +2104,12 @@ final class RecipeBook implements NodePainter {
                 stopSearch(view);
             } else {
                 rememberPage();
-                typing = true;
+                setTyping(true);
                 typingFrom = time;
             }
             turnSound();
         } else if (overSlip && wanted) {
-            typing = true;
+            setTyping(true);
             typingFrom = time;
         } else if (onNothing()) {
             take(button);

@@ -11,6 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import org.joml.Vector3f;
 
+import com.pockyl.diegesis.api.client.DiegesisParticles;
+import com.pockyl.diegesis.api.client.HandFeel;
 import com.pockyl.diegesis.api.client.MenuAccess;
 import com.pockyl.diegesis.api.client.MeshShape;
 import com.pockyl.diegesis.api.client.StationBehavior;
@@ -251,7 +253,39 @@ final class FurnaceBehavior implements StationBehavior {
     /** Something came into a slot. */
     private void arrived(StationView view, String slot) {
         play(view, SoundEvents.STONE_HIT, slot, 0.3F, 1.1F + 0.2F * random(view));
+        if (FUEL.equals(slot)) {
+            flare(view);
+        }
     }
+
+    /**
+     * Tracked hands (VR): fuel come into the firebox (thrown in, or laid) makes the fire flare out of its mouth, and a hand near
+     * it feels the heat, the stronger the nearer.
+     */
+    private void flare(StationView view) {
+        if (!view.trackedHand().isPresent()) {
+            return;
+        }
+        // The furnace's, smoker's or blast furnace's firebox: its mouth in the front face, over the fuel's place.
+        Vector3f mouth = view.node(FUEL).map(node -> new Vector3f(node.definition().transform().pos()))
+                .orElse(new Vector3f(8.0F, 1.0F, 0.0F)).add(0.0F, 2.0F, 0.0F);
+        mouth.z = 0.0F;
+        view.spawnParticles(DiegesisParticles.FLAME, new Vector3f(mouth).add(0.0F, 0.0F, 0.6F), new Vector3f(0.0F, 2.0F, -2.5F),
+                2.5F, 8, FLARE_COLOR);
+        play(view, SoundEvents.FIRE_AMBIENT, FUEL, 0.8F, 1.2F + 0.2F * random(view));
+        for (InteractionHand hand : InteractionHand.values()) {
+            view.trackedHand(hand).ifPresent(tracked -> {
+                float near = 1.0F - tracked.position().distance(mouth) / FLARE_FELT;
+                if (near > 0.0F) {
+                    view.feelHand(hand, HandFeel.WARMTH, 0.4F + 0.6F * near);
+                }
+            });
+        }
+    }
+
+    /** A hand nearer than this to the firebox's mouth feels a flare, pixels. */
+    private static final float FLARE_FELT = 16.0F;
+    private static final int FLARE_COLOR = 0xFFFFA040;
 
     private void remember(StationView view) {
         input = count(view, INPUT);
