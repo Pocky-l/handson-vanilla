@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.3.0+1.21.11] - Unreleased
+## [1.3.0+1.21.11] - 2026-12-12
 - Books go into the chiseled bookshelf by hand: your arm takes the book to its slot and slides it in, or draws it out again. Players around see you do it too.
 - Hand animations for more of the world: doors, trapdoors, gates, levers, buttons, crops, flower pots, the composter, candles, cake and discs. Players around see them too.
 - Also by hand: repeaters, comparators, redstone dust, daylight detectors, note blocks, bells, cauldrons, lecterns, end portal frames, respawn anchors, beehives, pumpkins and bone meal.
