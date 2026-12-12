@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+- Horses, donkeys, mules, llamas and camels get their own station: shift + use on a tamed one, or the inventory key in the saddle, brings the camera to its side instead of the screen.
+- Carry a saddle, horse armour or a carpet to the animal and you see it on it before you click. The saddle swings onto its back, the animal shakes under new armour, and a click takes them off again.
+- A click on the chest of a donkey, mule or llama opens its usual inventory screen.
+
 ## [1.3.0] - 2026-12-12
 - Books go into the chiseled bookshelf by hand: your arm takes the book to its slot and slides it in, or draws it out again. Players around see you do it too.
 - Hand animations for more of the world: doors, trapdoors, gates, levers, buttons, crops, flower pots, the composter, candles, cake and discs. Players around see them too.
