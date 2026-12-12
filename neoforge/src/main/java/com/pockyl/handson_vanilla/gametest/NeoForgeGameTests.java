@@ -44,6 +44,8 @@ public final class NeoForgeGameTests {
             new Test("book_turns", BookTests::bookTurns),
             new Test("book_leafing", BookTests::bookLeafing),
             new Test("book_search", BookTests::bookSearch),
+            new Test("door_swings", BookTests::doorSwings),
+            new Test("shelf_slots", BookTests::shelfSlots),
             new Test("book_gap_reads_empty", BookTests::bookGapReadsEmpty),
             new Test("crafting_lays_by_clicks", CraftingLayTests::craftingLaysByClicks),
             new Test("crafting_lay_missing", CraftingLayTests::craftingLayMissing),

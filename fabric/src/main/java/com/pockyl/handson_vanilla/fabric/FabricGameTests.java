@@ -47,6 +47,16 @@ public final class FabricGameTests {
     }
 
     @GameTest
+    public void shelfSlots(GameTestHelper helper) {
+        BookTests.shelfSlots(helper);
+    }
+
+    @GameTest
+    public void doorSwings(GameTestHelper helper) {
+        BookTests.doorSwings(helper);
+    }
+
+    @GameTest
     public void bookGapReadsEmpty(GameTestHelper helper) {
         BookTests.bookGapReadsEmpty(helper);
     }

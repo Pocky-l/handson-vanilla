@@ -16,6 +16,7 @@
   "entrypoints": {
     "client": ["com.pockyl.handson_vanilla.fabric.HandsOnVanillaFabricClient"],
     "jei_mod_plugin": ["com.pockyl.handson_vanilla.compat.jei.VanillaJeiPlugin"],
+    "modmenu": ["com.pockyl.handson_vanilla.fabric.ModMenuPlugin"],
     "fabric-gametest": ["com.pockyl.handson_vanilla.fabric.FabricGameTests"]
   },
   "mixins": ["handson_vanilla.mixins.json"],

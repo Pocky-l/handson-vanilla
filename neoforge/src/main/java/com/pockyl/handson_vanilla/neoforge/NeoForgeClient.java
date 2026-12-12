@@ -2,6 +2,7 @@ package com.pockyl.handson_vanilla.neoforge;
 
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -17,7 +18,7 @@ final class NeoForgeClient {
     private NeoForgeClient() {
     }
 
-    static void init(IEventBus modBus) {
+    static void init(IEventBus modBus, ModContainer container) {
         // A recipe viewer draws its list after the screen: moved right by what is left of the slide (ViewerSlide). EMI's sidebars
         // are not drawn at a station on this line: EMI has no build above 1.21.1.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ScreenEvent.Render.Post event) -> {
@@ -35,6 +36,7 @@ final class NeoForgeClient {
             }
         });
         HandsOnVanillaClient.init(FMLPaths.CONFIGDIR.get());
+        ConfigButton.register(container);
         // After the config: the furnace's models come only while its station is on.
         modBus.addListener(FurnacePack::add);
     }
