@@ -1,12 +1,18 @@
 package com.pockyl.handson_vanilla.gametest;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import com.pockyl.handson_vanilla.BookMath;
 import com.pockyl.handson_vanilla.RecipeParts;
+import com.pockyl.handson_vanilla.client.hands.DoorSwing;
+import com.pockyl.handson_vanilla.client.hands.ShelfMath;
 
 /**
  * The recipe book's arithmetic, checked on a server: the mod is client-side only, and what a server does with its clicks is
@@ -59,6 +65,40 @@ public final class BookTests {
         helper.assertTrue(RecipeParts.items(gap).length == 0, "a gap lists no items");
         helper.assertTrue(gap.isEmpty(), "a gap is empty");
         helper.assertTrue(!gap.test(new ItemStack(Items.STONE)) && !gap.test(ItemStack.EMPTY), "a gap takes nothing");
+        helper.succeed();
+    }
+
+    /** A door's leaf goes round its hinge with the hand on it, and is pulled when it comes to the player. */
+    public static void doorSwings(GameTestHelper helper) {
+        AABB shut = new AABB(0.0, 0.0, 0.0, 1.0, 1.0, 0.1875);
+        AABB open = new AABB(0.0, 0.0, 0.0, 0.1875, 1.0, 1.0);
+        Vec3 touched = new Vec3(0.9, 0.5, 0.09375);
+        DoorSwing swing = DoorSwing.of(shut, open);
+        helper.assertTrue(swing != null && swing.at(touched, 0.0).distanceTo(touched) < 1.0e-6, "it begins where it was touched");
+        helper.assertTrue(swing.at(touched, 1.0).distanceTo(new Vec3(0.09375, 0.5, 0.9)) < 1.0e-6, "and ends on the open leaf");
+        helper.assertTrue(swing.comesTo(new Vec3(0.5, 1.6, 2.0), touched), "pulled from the side it opens to");
+        helper.assertTrue(!swing.comesTo(new Vec3(0.5, 1.6, -2.0), touched), "pushed from the other");
+        AABB hatch = new AABB(0.0, 0.0, 0.0, 1.0, 0.1875, 1.0);
+        AABB raised = new AABB(0.0, 0.0, 0.8125, 1.0, 1.0, 1.0);
+        Vec3 up = DoorSwing.of(hatch, raised).at(new Vec3(0.5, 0.09375, 0.1), 1.0);
+        helper.assertTrue(up.y > 0.8 && up.z > 0.8, "a trapdoor's edge goes up: " + up);
+        helper.assertTrue(DoorSwing.of(shut, shut) == null, "a leaf that stays goes nowhere");
+        Vec3 middle = new Vec3(0.5, 0.5, 0.5);
+        Vec3 gate = DoorSwing.ofGate(middle, Direction.SOUTH, true, new Vec3(0.6, 0.6, 0.5)).at(new Vec3(0.6, 0.6, 0.5), 1.0);
+        helper.assertTrue(gate.z > 0.8 && gate.x > 0.9, "a gate's leaf opens to where it faces, on its own post: " + gate);
+        helper.succeed();
+    }
+
+    /** The chiseled bookshelf's slots: the middle of each slot's book lies in that slot, whichever way the shelf faces. */
+    public static void shelfSlots(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(-3, 70, 12);
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            for (int slot = 0; slot < ShelfMath.SLOTS; slot++) {
+                int found = ShelfMath.slot(pos, facing, facing, ShelfMath.middle(pos, facing, slot));
+                helper.assertTrue(found == slot, "slot " + slot + " facing " + facing + " is found, not " + found);
+            }
+            helper.assertTrue(ShelfMath.slot(pos, facing, facing.getOpposite(), Vec3.atCenterOf(pos)) == -1, "no slot at the back");
+        }
         helper.succeed();
     }
 }

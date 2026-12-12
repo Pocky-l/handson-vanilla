@@ -32,6 +32,11 @@ public final class FabricGameTests {
     }
 
     @GameTest
+    public void shelfSlots(GameTestHelper helper) {
+        BookTests.shelfSlots(helper);
+    }
+
+    @GameTest
     public void bookTurns(GameTestHelper helper) {
         BookTests.bookTurns(helper);
     }
@@ -44,6 +49,11 @@ public final class FabricGameTests {
     @GameTest
     public void bookSearch(GameTestHelper helper) {
         BookTests.bookSearch(helper);
+    }
+
+    @GameTest
+    public void doorSwings(GameTestHelper helper) {
+        BookTests.doorSwings(helper);
     }
 
     @GameTest
