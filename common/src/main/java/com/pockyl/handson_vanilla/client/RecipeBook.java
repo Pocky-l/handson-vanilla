@@ -270,8 +270,8 @@ final class RecipeBook implements NodePainter {
     private Entry picked;
     private Entry hovered;
     /**
-     * The last recipe of the list under the cursor: the right page keeps it while the cursor goes over to read it, until the cursor
-     * leaves the book or the list changes.
+     * The last recipe of the list under the cursor: the right page keeps it until the cursor leaves the list or the list changes. Off
+     * the list the recipe picked is back: on the way to the right page the cursor crosses others.
      */
     private Entry previewed;
     /** What goes in, as last laid out on the right page, the one under the cursor, and the stack it showed when the cursor came. */
@@ -689,7 +689,7 @@ final class RecipeBook implements NodePainter {
         return book.overDish && shown != null ? shown.dish() : ItemStack.EMPTY;
     }
 
-    /** The recipe the right page shows: the one under the cursor on the list, else the one last pointed at, else the one picked. */
+    /** The recipe the right page shows: the one pointed at while the cursor is on the list, else the one picked. */
     private Entry rightShown() {
         return hovered != null ? hovered : previewed != null ? previewed : picked;
     }
@@ -1848,7 +1848,7 @@ final class RecipeBook implements NodePainter {
         followCursor(view);
         if (hovered != null) {
             previewed = hovered;
-        } else if (cursorX < 0.0F) {
+        } else if (cursorX < 0.0F || cursorX >= UNITS_WIDE || cursorY < 0.0F) {
             previewed = null;
         }
         Entry under = hovered;
