@@ -49,11 +49,14 @@ repositories {
     exclusiveContent {
         forRepository {
             maven {
-                name = 'TerraformersMC (EMI)'
+                name = 'TerraformersMC (EMI, Mod Menu)'
                 url = 'https://maven.terraformersmc.com/releases/'
             }
         }
-        filter { includeGroup('dev.emi') }
+        filter {
+            includeGroup('dev.emi')
+            includeGroup('com.terraformersmc')
+        }
     }
 }
 

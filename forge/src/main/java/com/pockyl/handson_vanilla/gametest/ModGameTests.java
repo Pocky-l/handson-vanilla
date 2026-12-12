@@ -43,6 +43,16 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void doorSwings(GameTestHelper helper) {
+        BookTests.doorSwings(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void shelfSlots(GameTestHelper helper) {
+        BookTests.shelfSlots(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void craftingLaysByClicks(GameTestHelper helper) {
         CraftingLayTests.craftingLaysByClicks(helper);
     }

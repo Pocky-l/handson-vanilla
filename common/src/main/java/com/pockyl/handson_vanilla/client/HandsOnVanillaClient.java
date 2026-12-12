@@ -10,6 +10,8 @@ import com.pockyl.diegesis.api.state.StationSchema;
 import com.pockyl.diegesis.api.station.MenuBinding;
 import com.pockyl.diegesis.api.station.StationType;
 import com.pockyl.handson_vanilla.HandsOnVanilla;
+import com.pockyl.handson_vanilla.client.hands.BlockHands;
+import com.pockyl.handson_vanilla.client.hands.MotionConfig;
 
 import java.nio.file.Path;
 
@@ -67,6 +69,8 @@ public final class HandsOnVanillaClient {
     public static void init(Path configDir) {
         VanillaConfig.load(configDir);
         registerGlyphs();
+        MotionConfig.load(configDir);
+        BlockHands.init();
         Diegesis.station(HandsOnVanilla.id("crafting_table"))
                 .blocks(Blocks.CRAFTING_TABLE)
                 // Every other mod's crafting table Visual Workbench serves too, with its menu and the grid kept in the table.
