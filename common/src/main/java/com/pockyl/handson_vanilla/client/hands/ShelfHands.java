@@ -1,0 +1,98 @@
+package com.pockyl.handson_vanilla.client.hands;
+
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChiseledBookShelfBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.Vec3;
+
+import com.pockyl.diegesis.api.client.motion.HandMotion;
+import com.pockyl.diegesis.api.client.motion.WorldHooks;
+
+/**
+ * A book put into a chiseled bookshelf, or taken out, goes by hand: the arm reaches for the slot and the book slides in. The
+ * game's own use is untouched, so it works on any server: the own hand sets off at the click, another player's when their book
+ * shows up in the shelf.
+ */
+final class ShelfHands {
+    private static final DustParticleOptions DUST = new DustParticleOptions(0xEDDEB8, 0.3F);
+    private static final String TOUCH = BlockHands.TOUCH;
+    private static final SoundEvent[] SOUNDS = {SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundEvents.CHISELED_BOOKSHELF_INSERT_ENCHANTED,
+            SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundEvents.CHISELED_BOOKSHELF_PICKUP_ENCHANTED};
+
+    private ShelfHands() {
+    }
+
+    static void init() {
+        WorldHooks.holdSounds(() -> MotionConfig.isOn(MotionConfig.Kind.CHISELED_BOOKSHELF), SOUNDS);
+        WorldHooks.onBlockUse(Blocks.CHISELED_BOOKSHELF, (player, hand, hit, state) -> {
+            Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
+            int slot = ShelfMath.slot(hit.getBlockPos(), facing, hit.getDirection(), hit.getLocation());
+            if (slot < 0) {
+                return;
+            }
+            boolean taken = state.getValue(ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.get(slot));
+            // The game takes the use of an empty slot without a book too, and does nothing.
+            if ((taken || player.getItemInHand(hand).is(ItemTags.BOOKSHELF_BOOKS))
+                    && start(player, hand, hit.getBlockPos(), state, slot, !taken)) {
+                BlockHands.clicked(hit.getBlockPos());
+            }
+        });
+        WorldHooks.onPlayerChange((before, now) -> before.is(Blocks.CHISELED_BOOKSHELF) && now.is(Blocks.CHISELED_BOOKSHELF),
+                ShelfHands::changed);
+    }
+
+    private static void changed(AbstractClientPlayer player, InteractionHand hand, BlockPos pos, BlockState before, BlockState now) {
+        if (BlockHands.answers(player, pos)) {
+            return;
+        }
+        for (int slot = 0; slot < ShelfMath.SLOTS; slot++) {
+            BooleanProperty occupied = ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.get(slot);
+            boolean put = now.getValue(occupied);
+            if (put != before.getValue(occupied)) {
+                start(player, hand, pos, now, slot, put);
+            }
+        }
+    }
+
+    private static boolean start(AbstractClientPlayer player, InteractionHand hand, BlockPos at, BlockState state, int slot, boolean put) {
+        BlockPos pos = at.immutable();
+        Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
+        BooleanProperty occupied = ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.get(slot);
+        ItemStack held = player.getItemInHand(hand);
+        HandMotion motion = BlockHands.motion(MotionConfig.Kind.CHISELED_BOOKSHELF, put ? "shelf_put" : "shelf_take", player, hand, state,
+                ShelfMath.middle(pos, facing, slot), facing);
+        return motion != null && motion
+                .thing(new ShelfBook(slot, put && held.hasFoil()))
+                // The server's answer comes before the hand does: the shelf shows it once the hand is there.
+                .look(pos, shelf -> shelf.setValue(occupied, !put), TOUCH)
+                .sounds(TOUCH, SOUNDS)
+                .on(TOUCH, () -> dust(player, ShelfMath.middle(pos, facing, slot), facing))
+                .landed(() -> {
+                    BlockState now = player.level().getBlockState(pos);
+                    return !put || !now.is(Blocks.CHISELED_BOOKSHELF) || now.getValue(occupied);
+                })
+                .play();
+    }
+
+    /** A few motes of the shelf's dust, drifting out of the slot. */
+    private static void dust(AbstractClientPlayer player, Vec3 at, Direction facing) {
+        var random = player.getRandom();
+        for (int i = 0; i < 3; i++) {
+            double along = (random.nextDouble() - 0.5) * 0.25;
+            player.level().addParticle(DUST, at.x + facing.getStepX() * 0.06 + facing.getStepZ() * along,
+                    at.y + (random.nextDouble() - 0.3) * 0.3, at.z + facing.getStepZ() * 0.06 + facing.getStepX() * along,
+                    facing.getStepX() * 0.3, 0.1, facing.getStepZ() * 0.3);
+        }
+    }
+}
