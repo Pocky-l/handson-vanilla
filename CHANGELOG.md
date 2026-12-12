@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.0+1.21.1] - Unreleased
+- Books go into the chiseled bookshelf by hand: your arm takes the book to its slot and slides it in, or draws it out again. Players around see you do it too.
+- Hand animations for more of the world: doors, trapdoors, gates, levers, buttons, crops, flower pots, the composter, candles, cake and discs. Players around see them too.
+- Also by hand: repeaters, comparators, redstone dust, daylight detectors, note blocks, bells, cauldrons, lecterns, end portal frames, respawn anchors, beehives, pumpkins and bone meal.
+- Chests, barrels and shulker boxes are opened and shut by hand, while the screen opens at once as ever. Players around see you rummage until you close it.
+- Campfires by hand: food is laid on the grill where it will cook, and a shovel puts the fire out.
+- A tap of the hand on hoppers, dispensers and droppers.
+- Doors, trapdoors and gates are pushed or pulled the way they open, and your hand goes with them. An empty hand reaches out from where it is and comes back there.
+- Their settings are behind the mod's Config button (on Fabric with [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu)): each one on or off, speed, camera sway; blocks or mods can be left out in the config file.
+- Other animation mods come first: [Emotecraft](https://www.curseforge.com/minecraft/mc-mods/emotecraft), [Better Combat](https://www.curseforge.com/minecraft/mc-mods/better-combat-by-daedelus), [ParCool!](https://www.curseforge.com/minecraft/mc-mods/parcool), [Epic Fight](https://www.curseforge.com/minecraft/mc-mods/epic-fight-mod), [Mo' Bends](https://www.curseforge.com/minecraft/mc-mods/mo-bends) and more; "Yield to other animations" in the settings turns ours back on.
+- In the recipe book, the recipe you clicked stays on the right page: pointing at other recipes on the way over to it no longer swaps it. Pointing shows a recipe only while you are on the list.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.25 or newer.
+
 ## [1.2.9+1.21.1] - 2026-12-10
 - In VR ([Vivecraft](https://www.curseforge.com/minecraft/mc-mods/vivecraft)) a click into the recipe book's search brings up the headset's keyboard, so recipes can be searched without a real one.
 - With the recipe book open, picking up or laying down an item no longer freezes the game for a moment in packs with many recipes.

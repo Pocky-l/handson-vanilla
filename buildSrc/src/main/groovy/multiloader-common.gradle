@@ -55,6 +55,15 @@ repositories {
         }
         filter { includeGroup('dev.emi') }
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth (Mod Menu)'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter { includeGroup('maven.modrinth') }
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {

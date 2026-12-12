@@ -49,6 +49,16 @@ public final class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void doorSwings(GameTestHelper helper) {
+        BookTests.doorSwings(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void shelfSlots(GameTestHelper helper) {
+        BookTests.shelfSlots(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void craftingLaysByClicks(GameTestHelper helper) {
         CraftingLayTests.craftingLaysByClicks(helper);
     }
