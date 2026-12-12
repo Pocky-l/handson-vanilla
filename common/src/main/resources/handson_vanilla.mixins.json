@@ -15,7 +15,13 @@
     "LecternBookMixin",
     "ScreenShownMixin",
     "SmokerParticlesMixin",
-    "StationRenderersMixin"
+    "StationRenderersMixin",
+    "CamelModelAccessor",
+    "HorseModelAccessor",
+    "ModelPartChildrenAccessor",
+    "MountArmorPreviewMixin",
+    "MountCarpetPreviewMixin",
+    "MountSaddlePreviewMixin"
   ],
   "injectors": {
     "defaultRequire": 0
