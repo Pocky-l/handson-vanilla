@@ -60,6 +60,8 @@ public final class FabricGameTests implements ModInitializer {
         tests.put("book_turns", BookTests::bookTurns);
         tests.put("book_leafing", BookTests::bookLeafing);
         tests.put("book_search", BookTests::bookSearch);
+        tests.put("door_swings", BookTests::doorSwings);
+        tests.put("shelf_slots", BookTests::shelfSlots);
         tests.put("book_gap_reads_empty", BookTests::bookGapReadsEmpty);
         tests.put("crafting_lays_by_clicks", CraftingLayTests::craftingLaysByClicks);
         tests.put("crafting_lay_missing", CraftingLayTests::craftingLayMissing);
