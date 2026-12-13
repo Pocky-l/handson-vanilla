@@ -19,6 +19,7 @@ import com.pockyl.handson_vanilla.gametest.FurnaceTests;
 import com.pockyl.handson_vanilla.gametest.GrindstoneTests;
 import com.pockyl.handson_vanilla.gametest.LecternTests;
 import com.pockyl.handson_vanilla.gametest.LoomTests;
+import com.pockyl.handson_vanilla.gametest.MountTests;
 import com.pockyl.handson_vanilla.gametest.SmithingTests;
 import com.pockyl.handson_vanilla.gametest.StonecutterTests;
 
@@ -77,6 +78,7 @@ public final class FabricGameTests implements ModInitializer {
         tests.put("lectern_turns_and_gives_book", LecternTests::lecternTurnsAndGivesBook);
         tests.put("loom_weaves_and_lays_back", LoomTests::loomWeavesAndLaysBack);
         tests.put("cartography_copies_locks_and_zooms", CartographyTests::cartographyCopiesLocksAndZooms);
+        tests.put("mount_menu_layouts", MountTests::mountMenuLayouts);
         return tests;
     }
 }
