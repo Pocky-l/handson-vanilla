@@ -13,6 +13,7 @@ import com.pockyl.handson_vanilla.gametest.FurnaceTests;
 import com.pockyl.handson_vanilla.gametest.GrindstoneTests;
 import com.pockyl.handson_vanilla.gametest.LecternTests;
 import com.pockyl.handson_vanilla.gametest.LoomTests;
+import com.pockyl.handson_vanilla.gametest.MountTests;
 import com.pockyl.handson_vanilla.gametest.SmithingTests;
 import com.pockyl.handson_vanilla.gametest.StonecutterTests;
 
@@ -129,6 +130,11 @@ public final class FabricGameTests {
     @GameTest
     public void cartographyCopiesLocksAndZooms(GameTestHelper helper) {
         CartographyTests.cartographyCopiesLocksAndZooms(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void mountMenuLayouts(GameTestHelper helper) {
+        MountTests.mountMenuLayouts(helper);
     }
 
 }
