@@ -4,6 +4,9 @@
 - Horses, donkeys, mules, llamas and camels get their own station: shift + use on a tamed one, or the inventory key in the saddle, brings the camera to its side instead of the screen.
 - Carry a saddle, horse armour or a carpet to the animal and you see it on it before you click. The saddle swings onto its back, the animal shakes under new armour, and a click takes them off again.
 - A click on the chest of a donkey, mule or llama opens its usual inventory screen.
+- Places other mods add to an animal's inventory work at the station too: the lead of [Horseman](https://www.curseforge.com/minecraft/mc-mods/horseman), the banner of [More Banner Features](https://www.curseforge.com/minecraft/mc-mods/more-banner-features) and [Horseshoes](https://modrinth.com/mod/horseshoes). Carry one to the animal and click; it hangs on its side, and a click takes it off.
+- In VR the animals' station works by hand. Close your hand on a tamed animal to open it, then bring a saddle, armour or carpet from your inventory board to it; grab one to take it off again.
+- Mods that draw stats on the animal's inventory screen or rebuild it, such as [Horse Statistics](https://www.curseforge.com/minecraft/mc-mods/horse-statistics) and [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses), keep that screen, which opens as before instead of the station.
 
 ## [1.3.0+26.3] - 2026-12-12
 - Books go into the chiseled bookshelf by hand: your arm takes the book to its slot and slides it in, or draws it out again. Players around see you do it too.
