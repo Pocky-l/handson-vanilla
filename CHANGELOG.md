@@ -9,6 +9,7 @@
 - Mods that draw stats on the animal's inventory screen, such as [Horse Statistics](https://www.curseforge.com/minecraft/mc-mods/horse-statistics), keep that screen, which opens as before instead of the station.
 - In VR the animals' station works by hand. Close your hand on a tamed animal to open it, then bring a saddle, armour or carpet from your inventory board to it; grab one to take it off again.
 - Fixed: the game crashed on start with Just Enough Everything installed.
+- Fixed: the anvil showed no durability for the item being repaired; its durability bar now hangs under the result, so you see how far your materials take it.
 
 ## [1.3.0+26.2] - 2026-12-12
 - Books go into the chiseled bookshelf by hand: your arm takes the book to its slot and slides it in, or draws it out again. Players around see you do it too.
