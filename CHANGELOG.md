@@ -10,6 +10,7 @@
 - In VR the animals' station works by hand. Close your hand on a tamed animal to open it, then bring a saddle, armour or carpet from your inventory board to it; grab one to take it off again.
 - Fixed: the game crashed on start with Just Enough Everything installed.
 - Fixed: the anvil showed no durability for the item being repaired; its durability bar now hangs under the result, so you see how far your materials take it.
+- Fixed: the grindstone and the smithing table showed no durability for their result either; a worn result now has its bar under it too.
 
 ## [1.3.0+1.21.11] - 2026-12-12
 - Books go into the chiseled bookshelf by hand: your arm takes the book to its slot and slides it in, or draws it out again. Players around see you do it too.
