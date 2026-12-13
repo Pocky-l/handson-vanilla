@@ -3,8 +3,8 @@ package com.pockyl.handson_vanilla.client;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.HorseInventoryMenu;
@@ -103,10 +103,11 @@ public final class MountCompat {
         if (slots.size() < 2) {
             return "the menu has " + slots.size() + " slots";
         }
-        Container inventory = slots.get(0).container;
+        // The saddle and the armour are equipment slots of containers of their own; the chest's are over the animal's inventory.
+        Container inventory = ((com.pockyl.handson_vanilla.mixin.MountMenuAccessor) menu).handson_vanilla$mountContainer();
         for (int i = 0; i < 2; i++) {
             Slot slot = slots.get(i);
-            if (slot.container != inventory || slot.getContainerSlot() != i) {
+            if (!(slot instanceof net.minecraft.world.inventory.ArmorSlot) || slot.container == inventory || slot.getContainerSlot() != 0) {
                 return "slot " + i + " is " + describe(slot) + ", not the game's " + (i == 0 ? "saddle" : "armour");
             }
         }

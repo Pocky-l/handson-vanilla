@@ -3,6 +3,9 @@
   "minVersion": "0.8",
   "package": "com.pockyl.handson_vanilla.mixin",
   "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "MountMenuAccessor"
+  ],
   "client": [
     "AnvilSoundMixin",
     "EnchantTableBookMixin",
@@ -16,15 +19,9 @@
     "ScreenShownMixin",
     "SmokerParticlesMixin",
     "StationRenderersMixin",
-    "AbstractHorseInvoker",
-    "CamelModelAccessor",
     "IcyHorseVisibilityMixin",
-    "IcyTackLayerMixin",
-    "HorseModelAccessor",
-    "ModelPartChildrenAccessor",
-    "MountArmorPreviewMixin",
-    "MountCarpetPreviewMixin",
-    "MountSaddlePreviewMixin"
+    "MountEquipmentPreviewMixin",
+    "MountPreviewStateMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -1,7 +1,7 @@
 package com.pockyl.handson_vanilla.client;
 
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LecternBlock;
@@ -223,8 +223,8 @@ public final class HandsOnVanillaClient {
         // A ridden animal's inventory, as the game opens it (shift + use, or the inventory key in the saddle): saddle, armour or
         // carpet and chest put on by hand at the animal itself. Never on the use: the server's opening of the inventory opens it.
         Diegesis.station(HandsOnVanilla.id("mount"))
-                .entities(EntityType.HORSE, EntityType.DONKEY, EntityType.MULE, EntityType.LLAMA, EntityType.TRADER_LLAMA,
-                        EntityType.CAMEL, EntityType.SKELETON_HORSE, EntityType.ZOMBIE_HORSE)
+                .entities(EntityTypes.HORSE, EntityTypes.DONKEY, EntityTypes.MULE, EntityTypes.LLAMA, EntityTypes.TRADER_LLAMA,
+                        EntityTypes.CAMEL, EntityTypes.SKELETON_HORSE, EntityTypes.ZOMBIE_HORSE)
                 // Icy's Better Horses turns the game's horses into breeds of its own, kinds under its namespace.
                 .entitiesWhere(IcyHorses::isBreed)
                 .whenEntity(entity -> entity instanceof AbstractHorse horse && !horse.isBaby())
