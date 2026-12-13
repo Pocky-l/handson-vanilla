@@ -10,13 +10,13 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.camel.Camel;
-import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
-import net.minecraft.world.entity.animal.horse.Donkey;
-import net.minecraft.world.entity.animal.horse.Llama;
-import net.minecraft.world.entity.animal.horse.Mule;
-import net.minecraft.world.entity.animal.horse.SkeletonHorse;
-import net.minecraft.world.entity.animal.horse.ZombieHorse;
+import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.animal.equine.Donkey;
+import net.minecraft.world.entity.animal.equine.Llama;
+import net.minecraft.world.entity.animal.equine.Mule;
+import net.minecraft.world.entity.animal.equine.SkeletonHorse;
+import net.minecraft.world.entity.animal.equine.ZombieHorse;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.HorseInventoryMenu;
 import net.minecraft.world.item.ItemStack;
@@ -129,11 +129,13 @@ final class MountBehavior implements StationBehavior {
         boolean llama = animal instanceof Llama;
         float[] back = {0.0F, shape.backTop() + 0.9F, shape.saddleZ()};
         float[] body = {0.0F, shape.flankY(), shape.flankZ()};
-        place(view, SADDLE, back, size, animal.isSaddleable());
+        boolean saddleable = canWear(animal, EquipmentSlot.SADDLE);
+        boolean armourable = canWear(animal, EquipmentSlot.BODY);
+        place(view, SADDLE, back, size, saddleable);
         // A llama's carpet lies on its back where a horse's saddle would; a horse's armour covers its body.
-        place(view, ARMOR, llama ? back : body, size, animal.canWearArmor());
-        place(view, SADDLE + "_zone", body, size, animal.isSaddleable());
-        place(view, ARMOR + "_zone", body, size, animal.canWearArmor());
+        place(view, ARMOR, llama ? back : body, size, armourable);
+        place(view, SADDLE + "_zone", body, size, saddleable);
+        place(view, ARMOR + "_zone", body, size, armourable);
         // The chest hanging on the flank: a click opens the inventory's own screen (shown in frame while there is one).
         place(view, CHEST, new float[] {shape.chestOut(), shape.chestY(), shape.chestZ()}, size, hasChest(view, animal));
         // What other mods' places hold hangs on the flank, laid out in frame as it changes.
@@ -193,7 +195,8 @@ final class MountBehavior implements StationBehavior {
         }
         preview(view, animal);
         boolean saddled = animal.isSaddled();
-        boolean dressed = animal instanceof Llama llama ? llama.getSwag() != null : !animal.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
+        // A llama's carpet is its body armour here.
+        boolean dressed = animal.isWearingBodyArmor();
         if (known && view.isFocused()) {
             if (saddled && !wasSaddled) {
                 // The game put the saddle on the model just now (its sound is the server's): it drops onto the back from where
@@ -201,13 +204,13 @@ final class MountBehavior implements StationBehavior {
                 view.playEntityGesture(gesture(animal, right == SADDLE_FROM_PLUS_ON_RIGHT ? "saddle_on_plus" : "saddle_on_minus"));
             } else if (!saddled && wasSaddled) {
                 view.playEntityGesture(gesture(animal, "unburdened"));
-                StationHands.play(view, SoundEvents.ARMOR_EQUIP_LEATHER, SADDLE, 0.6F, 0.9F);
+                StationHands.play(view, SoundEvents.ARMOR_EQUIP_LEATHER.value(), SADDLE, 0.6F, 0.9F);
             }
             if (dressed && !wasDressed) {
                 view.playEntityGesture(gesture(animal, "armor_on"));
             } else if (!dressed && wasDressed) {
                 view.playEntityGesture(gesture(animal, "unburdened"));
-                StationHands.play(view, animal instanceof Llama ? SoundEvents.WOOL_BREAK : SoundEvents.ARMOR_EQUIP_IRON, ARMOR, 0.6F,
+                StationHands.play(view, animal instanceof Llama ? SoundEvents.WOOL_BREAK : SoundEvents.ARMOR_EQUIP_IRON.value(), ARMOR, 0.6F,
                         0.9F);
             }
         }
@@ -237,7 +240,7 @@ final class MountBehavior implements StationBehavior {
             boolean hung = handle != null && i < added.size() && handle.getSlot(added.get(i)).hasItem();
             if (known && view.isFocused() && hung != wasHung[i]) {
                 // Tied on or untied: a soft strap's sound where it hangs (the other mod's own sound, if any, is the server's).
-                StationHands.play(view, SoundEvents.ARMOR_EQUIP_LEATHER, EXTRA + "_" + i, 0.45F, hung ? 1.15F : 0.95F);
+                StationHands.play(view, SoundEvents.ARMOR_EQUIP_LEATHER.value(), EXTRA + "_" + i, 0.45F, hung ? 1.15F : 0.95F);
             }
             wasHung[i] = hung;
         }
@@ -277,9 +280,9 @@ final class MountBehavior implements StationBehavior {
             AbstractHorse animal = animal(view);
             LocalPlayer player = Minecraft.getInstance().player;
             if (animal != null && player != null) {
-                StationHands.play(view, SoundEvents.ARMOR_EQUIP_LEATHER, CHEST, 0.5F, 1.2F);
+                StationHands.play(view, SoundEvents.ARMOR_EQUIP_LEATHER.value(), CHEST, 0.5F, 1.2F);
                 view.menu().showScreen(menu -> menu instanceof HorseInventoryMenu horseMenu
-                        ? new HorseInventoryScreen(horseMenu, player.getInventory(), animal) : null);
+                        ? new HorseInventoryScreen(horseMenu, player.getInventory(), animal, animal.getInventoryColumns()) : null);
             }
         }
     }
@@ -443,5 +446,17 @@ final class MountBehavior implements StationBehavior {
         Vec3 across = view.toWorld(9.0F, 0.0F, 8.0F).subtract(middle);
         Vec3 toward = player.getVehicle() == animal ? player.getLookAngle() : player.position().subtract(middle);
         return across.x * toward.x + across.z * toward.z > 0.0;
+    }
+
+    /**
+     * Whether {@code animal} takes a saddle ({@code SADDLE}) or armour or a carpet ({@code BODY}) now, as the game's menu shows
+     * that slot: a tamed grown animal of a kind that wears it.
+     */
+    static boolean canWear(AbstractHorse animal, EquipmentSlot slot) {
+        if (!animal.canUseSlot(slot)) {
+            return false;
+        }
+        return slot == EquipmentSlot.SADDLE ? animal.is(net.minecraft.tags.EntityTypeTags.CAN_EQUIP_SADDLE)
+                : animal.is(net.minecraft.tags.EntityTypeTags.CAN_WEAR_HORSE_ARMOR) || animal instanceof Llama;
     }
 }
