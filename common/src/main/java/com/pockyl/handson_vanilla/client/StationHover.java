@@ -89,7 +89,7 @@ public final class StationHover {
      * crafted and their list would only cover the animal.
      */
     public static boolean showsViewers(StationView view) {
-        ResourceLocation id = view.type().id();
+        Identifier id = view.type().id();
         return id.getNamespace().equals(com.pockyl.handson_vanilla.HandsOnVanilla.MOD_ID) && !id.getPath().equals("mount");
     }
 

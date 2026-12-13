@@ -132,7 +132,7 @@ public final class FabricGameTests {
         CartographyTests.cartographyCopiesLocksAndZooms(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest
     public void mountMenuLayouts(GameTestHelper helper) {
         MountTests.mountMenuLayouts(helper);
     }
