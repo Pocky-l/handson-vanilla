@@ -8,6 +8,7 @@
 - Mods that draw stats on the animal's inventory screen or rebuild it, such as [Horse Statistics](https://www.curseforge.com/minecraft/mc-mods/horse-statistics) and [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses), keep that screen, which opens as before instead of the station.
 - In VR the animals' station works by hand. Close your hand on a tamed animal to open it, then bring a saddle, armour or carpet from your inventory board to it; grab one to take it off again.
 - Fixed: with Recipe Essentials the crafting table's recipe book was empty. When the server sends no recipe book, the book now shows every recipe.
+- Fixed: the game crashed on start with Just Enough Everything installed.
 
 ## [1.3.0] - 2026-12-12
 - Books go into the chiseled bookshelf by hand: your arm takes the book to its slot and slides it in, or draws it out again. Players around see you do it too.
