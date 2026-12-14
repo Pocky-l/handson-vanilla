@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1+26.1.2] - 2026-12-14
+- [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses) at the animals' station: every gear place shows as an icon around the horse, with a thin line to where it goes on the body. Gold is worn, white can go on, red waits for something. Point at a red one to see what it needs.
+- Carry its gear to the horse and you see where it goes. A place that still needs the upgraded saddle, or horse armour for the banner, refuses it, as its own screen does.
+- A click on the chest on the horse's back opens its storage on every breed.
+- Its bond star floats over the horse's head. Its keys for your own inventory and for the cart work at the station, and a click behind a horse with a hitched cart opens the cart.
+- Fixed: with [Simple Horse QOL](https://modrinth.com/mod/simple-horse-qol) the horse was invisible at the station.
+
 ## [1.4.0+26.1.2] - 2026-12-13
 - Horses, donkeys, mules, llamas and camels get their own station: shift + use on a tamed one, or the inventory key in the saddle, brings the camera to its side instead of the screen.
 - Carry a saddle, horse armour or a carpet to the animal and you see it on it before you click. The saddle swings onto its back, the animal shakes under new armour, and a click takes them off again.
