@@ -3,8 +3,10 @@
 ## [1.4.1+26.3] - 2026-12-14
 - [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses) at the animals' station: every gear place, the saddle and the armour show as icons around the horse, with a thin line to where each goes on the body. Gold is worn, white can go on, red waits for something. Point at a red one to see what it needs.
 - Carry its gear to the horse and you see where it goes. A place that still needs the upgraded saddle, or horse armour for the banner, refuses it, as its own screen does.
+- Point at gear in your inventory and its icon lights up, its line running to where it goes on the horse. Point at an icon to see its place on the body.
+- The icons, their lines and the bond star are drawn over everything: no fence, wall, tall grass, rider or the horse itself hides them, with or without shaders.
 - A click on the chest on the horse's back opens its storage on every breed.
-- Its bond star floats over the horse's head with the horse's speed and jump under it. Its keys for your own inventory and for the cart work at the station, and the cart's icon, or a click behind the horse, opens a hitched cart.
+- Its bond star floats over the horse's head with the horse's speed and jump under it. Its two tabs from the horse's screen are there too: the horse's head opens your own inventory, the cart opens a hitched cart. Its keys for both work at the station, as does a click behind the horse.
 - Fixed: with [Simple Horse QOL](https://modrinth.com/mod/simple-horse-qol) the horse was invisible at the station.
 
 ## [1.4.0+26.3] - 2026-12-13
