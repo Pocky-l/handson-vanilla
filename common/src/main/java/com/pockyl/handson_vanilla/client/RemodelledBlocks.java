@@ -30,6 +30,15 @@ public final class RemodelledBlocks {
         return entries;
     }
 
+    /**
+     * The built-in pack's file that serves the model {@code name} ({@code furnace_on}): its copy without the doors
+     * ({@code furnace_on_doorless}) while the doors are off ({@code furnace_doors}), else itself. The copies are the world models
+     * without the elements named as the station's door leaves.
+     */
+    public static String modelFile(String name) {
+        return VanillaConfig.furnaceDoors() ? name : name + "_doorless";
+    }
+
     public static boolean anyOn() {
         return all().stream().anyMatch(entry -> entry.on().getAsBoolean());
     }

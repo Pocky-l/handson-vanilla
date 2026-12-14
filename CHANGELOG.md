@@ -7,6 +7,7 @@
 - The icons, their lines and the bond star are drawn over everything: no fence, wall, tall grass, rider or the horse itself hides them, with or without shaders.
 - A click on the chest on the horse's back opens its storage.
 - Its bond star floats over the horse's head with the horse's speed and jump under it. Its two tabs from the horse's screen are there too: the horse's head opens your own inventory, the cart opens a hitched cart. Its keys for both work at the station, as does a click behind the horse.
+- New setting `furnace_doors` in `config/handson_vanilla.properties`: set it to `false` and the furnace, smoker and blast furnace have no grille doors, glass door or hatch, in the world and at the station; their mouths stay open and nothing swings. For resource packs that draw their own furnace fronts.
 - Fixed: with [Simple Horse QOL](https://modrinth.com/mod/simple-horse-qol) the horse was invisible at the station.
 
 ## [1.4.0+26.3] - 2026-12-13

@@ -120,6 +120,11 @@ public enum FurnaceKind {
         return leaves;
     }
 
+    /** The scene nodes of its door leaves, named as the world model's door elements. */
+    public java.util.List<String> doorNodes() {
+        return java.util.Arrays.stream(leaves).map(Leaf::node).toList();
+    }
+
     SoundEvent openSound() {
         return open;
     }

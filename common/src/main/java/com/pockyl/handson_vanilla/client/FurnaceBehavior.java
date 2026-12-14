@@ -124,7 +124,9 @@ final class FurnaceBehavior implements StationBehavior {
         shownFill = -2;
         known = false;
         opening = true;
-        play(view, kind.openSound(), "body", 0.25F, kind.pitch() + 0.1F * random(view));
+        if (VanillaConfig.furnaceDoors()) {
+            play(view, kind.openSound(), "body", 0.25F, kind.pitch() + 0.1F * random(view));
+        }
     }
 
     @Override
@@ -136,7 +138,9 @@ final class FurnaceBehavior implements StationBehavior {
     public void onClose(StationView view) {
         known = false;
         opening = false;
-        play(view, kind.closeSound(), "body", 0.25F, kind.pitch() + 0.1F * random(view));
+        if (VanillaConfig.furnaceDoors()) {
+            play(view, kind.closeSound(), "body", 0.25F, kind.pitch() + 0.1F * random(view));
+        }
     }
 
     /** The doors are still swinging shut after the player left: the scene keeps standing in for the block until they are. */
@@ -169,6 +173,14 @@ final class FurnaceBehavior implements StationBehavior {
      * scene gives it.
      */
     private void doors(StationView view, float dt, boolean shown) {
+        if (!VanillaConfig.furnaceDoors()) {
+            // Without doors (furnace_doors=false) the mouth is open as in the world: nothing to show or swing.
+            doors = 0.0F;
+            for (FurnaceKind.Leaf leaf : kind.leaves()) {
+                view.node(leaf.node()).ifPresent(node -> node.setVisible(false));
+            }
+            return;
+        }
         doors = net.minecraft.util.Mth.clamp(doors + (opening ? dt : -dt) / DOOR_SECONDS, 0.0F, 1.0F);
         float eased = doors * doors * (3.0F - 2.0F * doors);
         for (FurnaceKind.Leaf leaf : kind.leaves()) {

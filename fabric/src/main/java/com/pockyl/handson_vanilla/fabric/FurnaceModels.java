@@ -50,7 +50,8 @@ final class FurnaceModels {
         Map<Identifier, String> served = new HashMap<>();
         for (RemodelledBlocks.Entry entry : entries) {
             for (String name : entry.models()) {
-                served.put(Identifier.withDefaultNamespace("block/" + name), FOLDER + "models/block/" + name + ".json");
+                served.put(Identifier.withDefaultNamespace("block/" + name),
+                        FOLDER + "models/block/" + RemodelledBlocks.modelFile(name) + ".json");
             }
         }
         ModelLoadingPlugin.register(context -> {
@@ -117,7 +118,7 @@ final class FurnaceModels {
             if (field.getKey().equals("model") && field.getValue().isJsonPrimitive()
                     && field.getValue().getAsString().startsWith(VANILLA_MODELS)) {
                 String name = field.getValue().getAsString().substring(VANILLA_MODELS.length());
-                JsonElement served = parse(FOLDER + "models/block/" + name + ".json");
+                JsonElement served = parse(FOLDER + "models/block/" + RemodelledBlocks.modelFile(name) + ".json");
                 if (served.isJsonObject() && served.getAsJsonObject().has("parent")) {
                     field.setValue(served.getAsJsonObject().get("parent"));
                 }

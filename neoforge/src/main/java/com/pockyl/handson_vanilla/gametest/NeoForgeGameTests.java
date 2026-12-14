@@ -51,6 +51,7 @@ public final class NeoForgeGameTests {
             new Test("crafting_lays_by_clicks", CraftingLayTests::craftingLaysByClicks),
             new Test("crafting_lay_missing", CraftingLayTests::craftingLayMissing),
             new Test("furnace_files_served", FurnaceTests::furnaceFilesServed),
+            new Test("doorless_furnace_models", FurnaceTests::doorlessFurnaceModels),
             new Test("smoker_shift_clicks_route", FurnaceTests::smokerShiftClicksRoute),
             new Test("blast_furnace_shift_clicks_route", FurnaceTests::blastFurnaceShiftClicksRoute),
             new Test("stonecutter_picks_and_cuts", StonecutterTests::stonecutterPicksAndCuts),
