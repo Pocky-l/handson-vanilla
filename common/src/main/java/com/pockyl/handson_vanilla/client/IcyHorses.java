@@ -48,6 +48,9 @@ public final class IcyHorses {
             "textures/gui/bond/silver.png");
     static final net.minecraft.resources.ResourceLocation STAR_BRONZE = new net.minecraft.resources.ResourceLocation(NAMESPACE,
             "textures/gui/bond/bronze.png");
+    /** The horse's head on its rider tab, 16 by 21, as its screen draws it beside the horse. */
+    static final net.minecraft.resources.ResourceLocation RIDER_TAB = new net.minecraft.resources.ResourceLocation(NAMESPACE,
+            "textures/gui/switcher/horse.png");
     /** Its storage grid's size in the menu, between its gear places and its banner's. */
     private static final int GRID = 54;
 
@@ -566,6 +569,20 @@ public final class IcyHorses {
     /** Whether the key pressed is its key for the hitched cart's menu. */
     static boolean cartKey(int keyCode, int scanCode) {
         return CART_KEY instanceof net.minecraft.client.KeyMapping key && key.matches(keyCode, scanCode);
+    }
+
+    /** Its rider tab's tooltip on the horse's screen, with its key: "Open player inventory (I)". */
+    static Component riderTabTip() {
+        return Component.translatable("gui.icys-better-horses.rider_panel.to_rider", keyName(RIDER_KEY));
+    }
+
+    /** Its cart tab's tooltip, with its key: "Cart (C)". */
+    static Component cartTabTip() {
+        return Component.translatable("gui.icys-better-horses.cart.open", keyName(CART_KEY));
+    }
+
+    private static Component keyName(Object key) {
+        return key instanceof net.minecraft.client.KeyMapping mapping ? mapping.getTranslatedKeyMessage() : Component.empty();
     }
 
     /** Asks the server for the menu of the cart hitched to {@code horse}, as its cart tab does; false when it cannot. */
