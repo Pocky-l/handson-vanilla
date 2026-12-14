@@ -42,14 +42,14 @@ public final class IcyHorses {
     private static final int BOND_BRONZE = 0xE08A45;
 
     /** Its bond star's pictures, as its screen draws them. */
-    static final net.minecraft.resources.ResourceLocation STAR_GOLD = new net.minecraft.resources.ResourceLocation(NAMESPACE,
+    static final net.minecraft.resources.Identifier STAR_GOLD = net.minecraft.resources.Identifier.fromNamespaceAndPath(NAMESPACE,
             "textures/gui/bond/gold.png");
-    static final net.minecraft.resources.ResourceLocation STAR_SILVER = new net.minecraft.resources.ResourceLocation(NAMESPACE,
+    static final net.minecraft.resources.Identifier STAR_SILVER = net.minecraft.resources.Identifier.fromNamespaceAndPath(NAMESPACE,
             "textures/gui/bond/silver.png");
-    static final net.minecraft.resources.ResourceLocation STAR_BRONZE = new net.minecraft.resources.ResourceLocation(NAMESPACE,
+    static final net.minecraft.resources.Identifier STAR_BRONZE = net.minecraft.resources.Identifier.fromNamespaceAndPath(NAMESPACE,
             "textures/gui/bond/bronze.png");
     /** The horse's head on its rider tab, 16 by 21, as its screen draws it beside the horse. */
-    static final net.minecraft.resources.ResourceLocation RIDER_TAB = new net.minecraft.resources.ResourceLocation(NAMESPACE,
+    static final net.minecraft.resources.Identifier RIDER_TAB = net.minecraft.resources.Identifier.fromNamespaceAndPath(NAMESPACE,
             "textures/gui/switcher/horse.png");
     /** Its storage grid's size in the menu, between its gear places and its banner's. */
     private static final int GRID = 54;
@@ -287,14 +287,16 @@ public final class IcyHorses {
         }
         try {
             if (place == Place.BANNER) {
-                return horse.canWearArmor() && !(horse instanceof net.minecraft.world.entity.animal.horse.Llama)
-                        && (boolean) BANNER_FITS.invoke(stack);
+                return MountBehavior.canWear(horse, net.minecraft.world.entity.EquipmentSlot.BODY)
+                        && !(horse instanceof net.minecraft.world.entity.animal.equine.Llama)
+                        && (BANNER_FITS == null ? stack.getItem() instanceof net.minecraft.world.item.BannerItem
+                                : (boolean) BANNER_FITS.invoke(stack));
             }
             if (place == Place.CARPET && !isBreed(horse.getType())) {
                 return false;
             }
             if (place == Place.HARNESS && is(stack, "horse_stabilizer_gear")
-                    && !(horse instanceof net.minecraft.world.entity.animal.horse.Horse)) {
+                    && !(horse instanceof net.minecraft.world.entity.animal.equine.Horse)) {
                 return false;
             }
             return (boolean) GEAR_ACCEPTS.invoke(GEAR[place.ordinal()], stack);
@@ -338,7 +340,7 @@ public final class IcyHorses {
 
     /** Whether {@code stack} is its item {@code path}. */
     static boolean is(ItemStack stack, String path) {
-        net.minecraft.resources.ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        net.minecraft.resources.Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return NAMESPACE.equals(key.getNamespace()) && path.equals(key.getPath());
     }
 
@@ -354,7 +356,8 @@ public final class IcyHorses {
 
     /** Its item {@code path} as a stack; empty when it is not there. */
     private static ItemStack own(String path) {
-        net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(NAMESPACE, path));
+        net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(NAMESPACE, path));
         return item == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 
@@ -369,8 +372,8 @@ public final class IcyHorses {
             case HOOVES -> List.of(own("horse_hooves_gear"));
             case MEDKIT -> List.of(own("horse_medkit_gear"));
             case HARNESS -> List.of(own("horse_stabilizer_gear"), own("horse_cart_gear"));
-            case CARPET -> List.of(new ItemStack(net.minecraft.world.item.Items.WHITE_CARPET));
-            case BANNER -> List.of(new ItemStack(net.minecraft.world.item.Items.WHITE_BANNER));
+            case CARPET -> List.of(new ItemStack(net.minecraft.world.item.Items.CARPET.white()));
+            case BANNER -> List.of(new ItemStack(net.minecraft.world.item.Items.BANNER.white()));
         };
         List<ItemStack> fit = new java.util.ArrayList<>();
         for (ItemStack stack : candidates) {
@@ -384,17 +387,23 @@ public final class IcyHorses {
 
     /** Whether the key pressed is its key for the player's own inventory (from the horse's, as on its screen). */
     static boolean riderKey(int keyCode, int scanCode) {
-        return RIDER_KEY instanceof net.minecraft.client.KeyMapping key && key.matches(keyCode, scanCode);
+        return riderMapping() instanceof net.minecraft.client.KeyMapping key
+                && key.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0));
+    }
+
+    private static Object riderMapping() {
+        return RIDER_IS_INVENTORY && present() ? net.minecraft.client.Minecraft.getInstance().options.keyInventory : RIDER_KEY;
     }
 
     /** Whether the key pressed is its key for the hitched cart's menu. */
     static boolean cartKey(int keyCode, int scanCode) {
-        return CART_KEY instanceof net.minecraft.client.KeyMapping key && key.matches(keyCode, scanCode);
+        return CART_KEY instanceof net.minecraft.client.KeyMapping key
+                && key.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0));
     }
 
     /** Its rider tab's tooltip on the horse's screen, with its key: "Open player inventory (I)". */
     static Component riderTabTip() {
-        return Component.translatable("gui.icys-better-horses.rider_panel.to_rider", keyName(RIDER_KEY));
+        return Component.translatable("gui.icys-better-horses.rider_panel.to_rider", keyName(riderMapping()));
     }
 
     /** Its cart tab's tooltip, with its key: "Cart (C)". */
@@ -404,6 +413,15 @@ public final class IcyHorses {
 
     private static Component keyName(Object key) {
         return key instanceof net.minecraft.client.KeyMapping mapping ? mapping.getTranslatedKeyMessage() : Component.empty();
+    }
+
+    /** Sends its payload to the server as the game sends a mod's payload (its cart tab does the same through its loader). */
+    private static void sendPayload(Object payload) {
+        net.minecraft.client.multiplayer.ClientPacketListener connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+        if (connection != null) {
+            connection.send(new net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket(
+                    (net.minecraft.network.protocol.common.custom.CustomPacketPayload) payload));
+        }
     }
 
     /** Asks the server for the menu of the cart hitched to {@code horse}, as its cart tab does; false when it cannot. */
