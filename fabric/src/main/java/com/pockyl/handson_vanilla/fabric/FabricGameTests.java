@@ -67,6 +67,7 @@ public final class FabricGameTests implements ModInitializer {
         tests.put("crafting_lays_by_clicks", CraftingLayTests::craftingLaysByClicks);
         tests.put("crafting_lay_missing", CraftingLayTests::craftingLayMissing);
         tests.put("furnace_files_served", FurnaceTests::furnaceFilesServed);
+        tests.put("doorless_furnace_models", FurnaceTests::doorlessFurnaceModels);
         tests.put("smoker_shift_clicks_route", FurnaceTests::smokerShiftClicksRoute);
         tests.put("blast_furnace_shift_clicks_route", FurnaceTests::blastFurnaceShiftClicksRoute);
         tests.put("stonecutter_picks_and_cuts", StonecutterTests::stonecutterPicksAndCuts);

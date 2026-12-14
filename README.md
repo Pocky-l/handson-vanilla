@@ -130,6 +130,7 @@ Resource packs keep their furnace, smoker and blast furnace textures. The open f
 | `furnace` | `true` | The furnace as a station, and its open look in the world. Off, it is vanilla's again |
 | `smoker` | `true` | The smoker as a station, and its open look in the world. Off, it is vanilla's again |
 | `blast_furnace` | `true` | The blast furnace as a station, and its open look in the world. Off, it is vanilla's again |
+| `furnace_doors` | `true` | The furnace's grille doors, the smoker's door and the blast furnace's hatch, in the world and at the station. Off, their mouths stay open and nothing swings, for resource packs that draw their own fronts |
 | `stonecutter` | `true` | The stonecutter as a station. Off, it opens its vanilla screen |
 | `smithing_table` | `true` | The smithing table as a station. Off, it opens its vanilla screen |
 | `grindstone` | `true` | The grindstone as a station. Off, it opens its vanilla screen |
