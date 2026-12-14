@@ -408,7 +408,7 @@ final class MountBehavior implements StationBehavior {
         if (animal.isSaddleable()) {
             frameIcon(view, SADDLE + ICON, SADDLE_ICON, out * 9.0F, y1 + 13.0F * s, z0 + 0.3F * length, eye, 6.8F);
         }
-        if (animal.canWearArmor()) {
+        if (animal.canUseSlot(EquipmentSlot.BODY)) {
             frameIcon(view, ARMOR + ICON, ARMOR_ICON, out * 11.0F, y0 + 0.55F * height, z0 - 15.0F * s, eye, 7.9F);
         }
         // Its screen's two tabs, as it has them beside the horse under its bond star: before the star, the rider's inventory
@@ -893,7 +893,7 @@ final class MountBehavior implements StationBehavior {
      */
     private static void openRider(StationView view, AbstractHorse animal, LocalPlayer player) {
         view.menu().showScreen(menu -> menu instanceof HorseInventoryMenu horseMenu
-                ? new HorseInventoryScreen(horseMenu, player.getInventory(), animal) : null);
+                ? new HorseInventoryScreen(horseMenu, player.getInventory(), animal, animal.getInventoryColumns()) : null);
         player.closeContainer();
         Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(player));
         clickSound();
@@ -1032,7 +1032,7 @@ final class MountBehavior implements StationBehavior {
         LocalPlayer player = Minecraft.getInstance().player;
         for (int slot = 0; slot < 2; slot++) {
             int board = slot == 0 ? SADDLE_ICON : ARMOR_ICON;
-            boolean has = icy > 0 && handle != null && player != null && (slot == 0 ? animal.isSaddleable() : animal.canWearArmor());
+            boolean has = icy > 0 && handle != null && player != null && (slot == 0 ? animal.isSaddleable() : animal.canUseSlot(EquipmentSlot.BODY));
             ghosts[board] = ItemStack.EMPTY;
             badges[board] = ItemStack.EMPTY;
             wornItems[board] = ItemStack.EMPTY;
@@ -1398,7 +1398,7 @@ final class MountBehavior implements StationBehavior {
         int g = argb >> 8 & 0xFF;
         int b = argb & 0xFF;
         for (int i = 0; i < 12; i += 3) {
-            quads.vertex(matrix, corners[i], corners[i + 1], corners[i + 2]).color(r, g, b, a).endVertex();
+            quads.addVertex(matrix, corners[i], corners[i + 1], corners[i + 2]).setColor(r, g, b, a);
         }
     }
 
@@ -1437,12 +1437,12 @@ final class MountBehavior implements StationBehavior {
             com.mojang.blaze3d.vertex.VertexConsumer picture = buffers.getBuffer(
                     net.minecraft.client.renderer.RenderType.entityCutoutNoCull(IcyHorses.RIDER_TAB));
             org.joml.Matrix4f matrix = pose.last().pose();
-            org.joml.Matrix3f normal = pose.last().normal();
+            com.mojang.blaze3d.vertex.PoseStack.Pose normal = pose.last();
             float[][] corners = {{-w, -h, 1.0F, 1.0F}, {w, -h, 0.0F, 1.0F}, {w, h, 0.0F, 0.0F}, {-w, h, 1.0F, 0.0F}};
             for (float[] c : corners) {
-                picture.vertex(matrix, c[0], DISC_MIDDLE + c[1], 0.0F).color(255, 255, 255, 255).uv(c[2], c[3])
-                        .overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
-                        .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(normal, 0.0F, 0.0F, -1.0F).endVertex();
+                picture.addVertex(matrix, c[0], DISC_MIDDLE + c[1], 0.0F).setColor(255, 255, 255, 255).setUv(c[2], c[3])
+                        .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                        .setLight(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).setNormal(normal, 0.0F, 0.0F, -1.0F);
             }
         }
         pose.popPose();
@@ -1458,14 +1458,13 @@ final class MountBehavior implements StationBehavior {
         com.mojang.blaze3d.vertex.VertexConsumer quad = buffers.getBuffer(
                 net.minecraft.client.renderer.RenderType.entityCutoutNoCull(star));
         org.joml.Matrix4f matrix = pose.last().pose();
-        org.joml.Matrix3f normal = pose.last().normal();
+        com.mojang.blaze3d.vertex.PoseStack.Pose normal = pose.last();
         float bob = 0.3F * (float) Math.sin(age * 1.6F);
         float[][] corners = {{-half, -half, 0.0F, 1.0F}, {half, -half, 1.0F, 1.0F}, {half, half, 1.0F, 0.0F}, {-half, half, 0.0F, 0.0F}};
         for (float[] c : corners) {
-            quad.vertex(matrix, 0.0F, c[1] + bob, right ? -c[0] : c[0]).color(255, 255, 255, 255).uv(c[2], c[3])
-                    .overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
-                    .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(normal, right ? 1.0F : -1.0F, 0.0F, 0.0F)
-                    .endVertex();
+            quad.addVertex(matrix, 0.0F, c[1] + bob, right ? -c[0] : c[0]).setColor(255, 255, 255, 255).setUv(c[2], c[3])
+                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                    .setLight(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).setNormal(normal, right ? 1.0F : -1.0F, 0.0F, 0.0F);
         }
         // Under it, what Icy's screen writes beside the horse: its speed and jump, small, in its own words.
         if (info.size() < 3) {

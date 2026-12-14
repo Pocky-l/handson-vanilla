@@ -42,14 +42,14 @@ public final class IcyHorses {
     private static final int BOND_BRONZE = 0xE08A45;
 
     /** Its bond star's pictures, as its screen draws them. */
-    static final net.minecraft.resources.ResourceLocation STAR_GOLD = new net.minecraft.resources.ResourceLocation(NAMESPACE,
+    static final net.minecraft.resources.ResourceLocation STAR_GOLD = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(NAMESPACE,
             "textures/gui/bond/gold.png");
-    static final net.minecraft.resources.ResourceLocation STAR_SILVER = new net.minecraft.resources.ResourceLocation(NAMESPACE,
+    static final net.minecraft.resources.ResourceLocation STAR_SILVER = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(NAMESPACE,
             "textures/gui/bond/silver.png");
-    static final net.minecraft.resources.ResourceLocation STAR_BRONZE = new net.minecraft.resources.ResourceLocation(NAMESPACE,
+    static final net.minecraft.resources.ResourceLocation STAR_BRONZE = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(NAMESPACE,
             "textures/gui/bond/bronze.png");
     /** The horse's head on its rider tab, 16 by 21, as its screen draws it beside the horse. */
-    static final net.minecraft.resources.ResourceLocation RIDER_TAB = new net.minecraft.resources.ResourceLocation(NAMESPACE,
+    static final net.minecraft.resources.ResourceLocation RIDER_TAB = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(NAMESPACE,
             "textures/gui/switcher/horse.png");
     /** Its storage grid's size in the menu, between its gear places and its banner's. */
     private static final int GRID = 54;
@@ -97,10 +97,13 @@ public final class IcyHorses {
     /** Its gear places' kinds ({@code GearSlot}, in menu order) and what each takes. */
     private static final Object[] GEAR;
     private static final MethodHandle GEAR_ACCEPTS;
+    /** What its banner place takes; null on its Fabric builds, whose place takes any banner item. */
     private static final MethodHandle BANNER_FITS;
     /** Its keys: the player's own inventory from the horse's, and the hitched cart's menu. */
     private static final Object RIDER_KEY;
     private static final Object CART_KEY;
+    /** Its Fabric builds have no key of their own for the player's inventory: the game's inventory key does it there. */
+    private static final boolean RIDER_IS_INVENTORY;
     /** Asking the server for the cart's menu: its message and how it sends one. */
     private static final MethodHandle CART_MENU;
     private static final MethodHandle SEND;
@@ -151,6 +154,7 @@ public final class IcyHorses {
         Object[] gear = null;
         MethodHandle gearAccepts = null;
         MethodHandle bannerFits = null;
+        boolean riderIsInventory = false;
         java.lang.reflect.Field textureGetter = null;
         java.lang.reflect.Field adultModel = null;
         java.lang.reflect.Field babyModel = null;
@@ -185,21 +189,40 @@ public final class IcyHorses {
             Class<?> gearSlot = Class.forName("icy.betterhorses.net.inventory.GearSlot", false, loader);
             gear = gearSlot.getEnumConstants();
             gearAccepts = lookup.findVirtual(gearSlot, "accepts", MethodType.methodType(boolean.class, ItemStack.class));
-            Class<?> banners = Class.forName("icy.betterhorses.net.BhBanners", false, loader);
-            bannerFits = lookup.findStatic(banners, "fits", MethodType.methodType(boolean.class, ItemStack.class));
+            try {
+                Class<?> banners = Class.forName("icy.betterhorses.net.BhBanners", false, loader);
+                bannerFits = lookup.findStatic(banners, "fits", MethodType.methodType(boolean.class, ItemStack.class));
+            } catch (ClassNotFoundException fabric) {
+                // Its Fabric builds have none: their banner place takes any banner item ({@link #belongs}).
+            }
             if (gear.length != Place.values().length - 1) {
                 throw new NoSuchFieldException("GearSlot has " + gear.length + " kinds");
             }
             try {
                 Class<?> client = Class.forName("icy.betterhorses.net.IcysBetterHorsesClient", false, loader);
-                riderKey = client.getField("RIDER_PANEL_KEY").get(null);
                 cartKey = client.getField("CART_MENU_KEY").get(null);
-                Class<?> payload = Class.forName("icy.betterhorses.net.network.CartMenuPayload", false, loader);
-                cartMenu = lookup.findConstructor(payload, MethodType.methodType(void.class, int.class));
-                Class<?> networking = Class.forName("icy.betterhorses.net.BhNetworking", false, loader);
-                send = lookup.findStatic(networking, "sendToServer", MethodType.methodType(void.class, Object.class));
+                try {
+                    riderKey = client.getField("RIDER_PANEL_KEY").get(null);
+                } catch (NoSuchFieldException fabric) {
+                    // Its Fabric builds switch to the player's inventory with the game's inventory key.
+                    riderIsInventory = true;
+                }
             } catch (ReflectiveOperationException | RuntimeException | LinkageError keys) {
                 // Another loader's client class, or none on a dedicated server: its keys are not taken at the station.
+            }
+            try {
+                Class<?> payload = Class.forName("icy.betterhorses.net.network.CartMenuPayload", false, loader);
+                cartMenu = lookup.findConstructor(payload, MethodType.methodType(void.class, int.class));
+                if (net.minecraft.network.protocol.common.custom.CustomPacketPayload.class.isAssignableFrom(payload)) {
+                    // Its payload is the game's own kind: sent as the game sends one, the same on both loaders.
+                    send = MethodHandles.lookup().findStatic(IcyHorses.class, "sendPayload",
+                            MethodType.methodType(void.class, Object.class));
+                } else {
+                    Class<?> networking = Class.forName("icy.betterhorses.net.BhNetworking", false, loader);
+                    send = lookup.findStatic(networking, "sendToServer", MethodType.methodType(void.class, Object.class));
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError cart) {
+                // Its cart is not opened from the station.
             }
             try {
                 Class<?> renderer = Class.forName("icy.betterhorses.net.client.render.BhHorseRenderer", false, loader);
@@ -257,6 +280,7 @@ public final class IcyHorses {
         GEAR = gear;
         GEAR_ACCEPTS = gearAccepts;
         BANNER_FITS = bannerFits;
+        RIDER_IS_INVENTORY = riderIsInventory;
         RIDER_KEY = riderKey;
         CART_KEY = cartKey;
         CART_MENU = cartMenu;
@@ -509,8 +533,9 @@ public final class IcyHorses {
         }
         try {
             if (place == Place.BANNER) {
-                return horse.canWearArmor() && !(horse instanceof net.minecraft.world.entity.animal.horse.Llama)
-                        && (boolean) BANNER_FITS.invoke(stack);
+                return horse.canUseSlot(net.minecraft.world.entity.EquipmentSlot.BODY) && !(horse instanceof net.minecraft.world.entity.animal.horse.Llama)
+                        && (BANNER_FITS == null ? stack.getItem() instanceof net.minecraft.world.item.BannerItem
+                                : (boolean) BANNER_FITS.invoke(stack));
             }
             if (place == Place.CARPET && !isBreed(horse.getType())) {
                 return false;
@@ -576,7 +601,7 @@ public final class IcyHorses {
 
     /** Its item {@code path} as a stack; empty when it is not there. */
     private static ItemStack own(String path) {
-        net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(NAMESPACE, path));
+        net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(NAMESPACE, path));
         return item == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 
@@ -606,7 +631,11 @@ public final class IcyHorses {
 
     /** Whether the key pressed is its key for the player's own inventory (from the horse's, as on its screen). */
     static boolean riderKey(int keyCode, int scanCode) {
-        return RIDER_KEY instanceof net.minecraft.client.KeyMapping key && key.matches(keyCode, scanCode);
+        return riderMapping() instanceof net.minecraft.client.KeyMapping key && key.matches(keyCode, scanCode);
+    }
+
+    private static Object riderMapping() {
+        return RIDER_IS_INVENTORY && present() ? net.minecraft.client.Minecraft.getInstance().options.keyInventory : RIDER_KEY;
     }
 
     /** Whether the key pressed is its key for the hitched cart's menu. */
@@ -616,7 +645,7 @@ public final class IcyHorses {
 
     /** Its rider tab's tooltip on the horse's screen, with its key: "Open player inventory (I)". */
     static Component riderTabTip() {
-        return Component.translatable("gui.icys-better-horses.rider_panel.to_rider", keyName(RIDER_KEY));
+        return Component.translatable("gui.icys-better-horses.rider_panel.to_rider", keyName(riderMapping()));
     }
 
     /** Its cart tab's tooltip, with its key: "Cart (C)". */
@@ -626,6 +655,15 @@ public final class IcyHorses {
 
     private static Component keyName(Object key) {
         return key instanceof net.minecraft.client.KeyMapping mapping ? mapping.getTranslatedKeyMessage() : Component.empty();
+    }
+
+    /** Sends its payload to the server as the game sends a mod's payload (its cart tab does the same through its loader). */
+    private static void sendPayload(Object payload) {
+        net.minecraft.client.multiplayer.ClientPacketListener connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+        if (connection != null) {
+            connection.send(new net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket(
+                    (net.minecraft.network.protocol.common.custom.CustomPacketPayload) payload));
+        }
     }
 
     /** Asks the server for the menu of the cart hitched to {@code horse}, as its cart tab does; false when it cannot. */
