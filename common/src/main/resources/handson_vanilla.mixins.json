@@ -22,6 +22,7 @@
     "StationRenderersMixin",
     "AbstractHorseInvoker",
     "CamelModelAccessor",
+    "HorseQolVisibilityMixin",
     "IcyHorseVisibilityMixin",
     "IcyTackLayerMixin",
     "HorseModelAccessor",

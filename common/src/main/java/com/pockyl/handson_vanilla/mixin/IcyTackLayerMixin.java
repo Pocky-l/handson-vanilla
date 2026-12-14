@@ -39,6 +39,6 @@ abstract class IcyTackLayerMixin {
             shift = At.Shift.AFTER), remap = false, require = 0)
     private void handson_vanilla$pose(PoseStack pose, MultiBufferSource buffers, int light, @Coerce Entity horse, float limbSwing,
             float limbSwingAmount, float partialTick, float ageInTicks, float headYaw, float headPitch, CallbackInfo ci) {
-        IcyHorses.poseLayer(this, horse, partialTick);
+        IcyHorses.poseLayer(this, pose, horse, partialTick);
     }
 }
