@@ -1,6 +1,6 @@
 package com.pockyl.handson_vanilla.mixin;
 
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,7 +18,7 @@ import com.pockyl.handson_vanilla.client.IcyHorses;
 @Mixin(targets = "icy.horseaddons.client.render.MountedHorseVisibility", remap = false)
 abstract class HorseQolVisibilityMixin {
     @Inject(method = "getOpacity", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
-    private static void handson_vanilla$whole(Entity horse, CallbackInfoReturnable<Float> cir) {
+    private static void handson_vanilla$whole(AbstractHorse horse, CallbackInfoReturnable<Float> cir) {
         if (IcyHorses.atStation(horse)) {
             cir.setReturnValue(1.0F);
         }

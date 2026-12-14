@@ -203,7 +203,7 @@ final class MountBehavior implements StationBehavior {
     /** Seconds left of the blink after a refusal. */
     private float refused;
     /** Icy's bond star over the neck, or null while its screen would show none. */
-    private net.minecraft.resources.ResourceLocation star;
+    private net.minecraft.resources.Identifier star;
     private float age;
 
     @Override
@@ -240,7 +240,7 @@ final class MountBehavior implements StationBehavior {
             com.pockyl.diegesis.api.client.NodePainter paint) {
         return new com.pockyl.diegesis.api.client.NodePainter() {
             @Override
-            public void paint(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers,
+            public void paint(com.mojang.blaze3d.vertex.PoseStack pose, com.pockyl.diegesis.api.client.SceneBuffers buffers,
                     int light) {
                 paint.paint(pose, buffers, light);
             }
@@ -396,7 +396,7 @@ final class MountBehavior implements StationBehavior {
         // armour, before the front hoof the horseshoe, under the belly the harness, behind the rump the medkit and the chest (low,
         // high), over the back the saddle, the carpet and the banner. At a few depths towards the camera, floating a little,
         // turned to the camera.
-        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
         Vector3f eye = toScene(view, camera, origin, ex, ey, ez);
         java.util.Arrays.fill(framed, null);
         float[] hoof = anchors[IcyHorses.Place.HOOVES.ordinal()];
@@ -407,10 +407,10 @@ final class MountBehavior implements StationBehavior {
         frameIcon(view, animal, IcyHorses.Place.CHEST, out * 6.0F, y1 + 3.0F * s, z1 + 15.0F * s, eye, 3.4F);
         frameIcon(view, animal, IcyHorses.Place.BANNER, out * 7.0F, y1 + 13.0F * s, z1 + 5.0F * s, eye, 4.6F);
         frameIcon(view, animal, IcyHorses.Place.CARPET, out * 9.0F, y1 + 16.0F * s, z0 + 0.62F * length, eye, 5.7F);
-        if (animal.isSaddleable()) {
+        if (canWear(animal, EquipmentSlot.SADDLE)) {
             frameIcon(view, SADDLE + ICON, SADDLE_ICON, out * 9.0F, y1 + 13.0F * s, z0 + 0.3F * length, eye, 6.8F);
         }
-        if (animal.canWearArmor()) {
+        if (canWear(animal, EquipmentSlot.BODY)) {
             frameIcon(view, ARMOR + ICON, ARMOR_ICON, out * 11.0F, y0 + 0.55F * height, z0 - 15.0F * s, eye, 7.9F);
         }
         // Its screen's two tabs, as it has them beside the horse under its bond star: before the star, the rider's inventory
@@ -896,7 +896,7 @@ final class MountBehavior implements StationBehavior {
      */
     private static void openRider(StationView view, AbstractHorse animal, LocalPlayer player) {
         view.menu().showScreen(menu -> menu instanceof HorseInventoryMenu horseMenu
-                ? new HorseInventoryScreen(horseMenu, player.getInventory(), animal) : null);
+                ? new HorseInventoryScreen(horseMenu, player.getInventory(), animal, animal.getInventoryColumns()) : null);
         player.closeContainer();
         Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(player));
         clickSound();
@@ -917,7 +917,7 @@ final class MountBehavior implements StationBehavior {
         StationHands.play(view, SoundEvents.HORSE_BREATHE, node, 0.8F, 0.8F);
         LocalPlayer player = Minecraft.getInstance().player;
         if (message != null && player != null) {
-            player.sendSystemMessage(Component.translatable(message));
+            player.displayClientMessage(Component.translatable(message), false);
         }
     }
 
@@ -1035,7 +1035,8 @@ final class MountBehavior implements StationBehavior {
         LocalPlayer player = Minecraft.getInstance().player;
         for (int slot = 0; slot < 2; slot++) {
             int board = slot == 0 ? SADDLE_ICON : ARMOR_ICON;
-            boolean has = icy > 0 && handle != null && player != null && (slot == 0 ? animal.isSaddleable() : animal.canWearArmor());
+            boolean has = icy > 0 && handle != null && player != null
+                    && canWear(animal, slot == 0 ? EquipmentSlot.SADDLE : EquipmentSlot.BODY);
             ghosts[board] = ItemStack.EMPTY;
             badges[board] = ItemStack.EMPTY;
             wornItems[board] = ItemStack.EMPTY;
@@ -1177,7 +1178,7 @@ final class MountBehavior implements StationBehavior {
      * {@code hovering}, over the node and turning slowly, as a thing that is still to come.
      */
     private void paintItem(ItemStack stack, int argb, boolean hovering, com.mojang.blaze3d.vertex.PoseStack pose,
-            net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+            com.pockyl.diegesis.api.client.SceneBuffers buffers, int light) {
         if (stack == null || stack.isEmpty()) {
             return;
         }
@@ -1189,7 +1190,7 @@ final class MountBehavior implements StationBehavior {
      * standing; a carpet face-on.
      */
     private void paintWorn(ItemStack stack, com.mojang.blaze3d.vertex.PoseStack pose,
-            net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+            com.pockyl.diegesis.api.client.SceneBuffers buffers, int light) {
         if (stack == null || stack.isEmpty()) {
             return;
         }
@@ -1199,19 +1200,17 @@ final class MountBehavior implements StationBehavior {
 
     /** What another mod's place holds, hanging on the flank with the scene, as its slot drew it before: standing, with its bar. */
     private void paintHung(ItemStack stack, com.mojang.blaze3d.vertex.PoseStack pose,
-            net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+            com.pockyl.diegesis.api.client.SceneBuffers buffers, int light) {
         if (stack == null || stack.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        boolean block = minecraft.getItemRenderer().getModel(stack, minecraft.level, null, 0).isGui3d();
+        boolean block = ItemLook.isGui3d(stack, net.minecraft.world.item.ItemDisplayContext.FIXED, minecraft.level);
         pose.pushPose();
         pose.translate(0.0F, block ? 1.25F : 2.5F, 0.0F);
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
         pose.scale(5.0F, 5.0F, 5.0F);
-        minecraft.getItemRenderer().renderStatic(stack, net.minecraft.world.item.ItemDisplayContext.FIXED, light,
-                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose,
-                DiegesisClient.items(buffers), minecraft.level, 0);
+        submitItem(stack, pose, DiegesisClient.items(buffers), light);
         pose.popPose();
         paintBar(stack, block, pose, buffers);
     }
@@ -1221,7 +1220,7 @@ final class MountBehavior implements StationBehavior {
      * a little before it.
      */
     private static void paintBar(ItemStack stack, boolean block, com.mojang.blaze3d.vertex.PoseStack pose,
-            net.minecraft.client.renderer.MultiBufferSource buffers) {
+            com.pockyl.diegesis.api.client.SceneBuffers buffers) {
         if (!stack.isBarVisible()) {
             return;
         }
@@ -1235,7 +1234,8 @@ final class MountBehavior implements StationBehavior {
         float split = middle - 6.0F * unit;
         float bottom = middle - 7.0F * unit;
         float z = -1.2F;
-        com.mojang.blaze3d.vertex.VertexConsumer quads = buffers.getBuffer(net.minecraft.client.renderer.RenderType.debugQuads());
+        com.mojang.blaze3d.vertex.VertexConsumer quads = buffers.getBuffer(
+                net.minecraft.client.renderer.rendertype.RenderTypes.debugQuads());
         org.joml.Matrix4f matrix = pose.last().pose();
         int colour = 0xFF000000 | stack.getBarColor();
         // Side by side, none over another: the filled part, the rest of its row, the dark row under both.
@@ -1250,7 +1250,7 @@ final class MountBehavior implements StationBehavior {
 
     /** Draws {@code stack} at an icon through {@code source}: see {@link #paintItem(ItemStack, int, boolean, ...)}. */
     private void paintItem(ItemStack stack, boolean hovering, com.mojang.blaze3d.vertex.PoseStack pose,
-            net.minecraft.client.renderer.MultiBufferSource source, int light) {
+            com.pockyl.diegesis.api.client.SceneBuffers source, int light) {
         Minecraft minecraft = Minecraft.getInstance();
         pose.pushPose();
         if (hovering) {
@@ -1270,8 +1270,7 @@ final class MountBehavior implements StationBehavior {
             pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
             pose.scale(5.0F, 5.0F, 5.0F);
         }
-        minecraft.getItemRenderer().renderStatic(stack, net.minecraft.world.item.ItemDisplayContext.FIXED, light,
-                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose, source, minecraft.level, 0);
+        submitItem(stack, pose, source, light);
         pose.popPose();
     }
 
@@ -1280,7 +1279,7 @@ final class MountBehavior implements StationBehavior {
      * blinking right after a refusal.
      */
     private void paintBadge(ItemStack stack, com.mojang.blaze3d.vertex.PoseStack pose,
-            net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+            com.pockyl.diegesis.api.client.SceneBuffers buffers, int light) {
         if (stack == null || stack.isEmpty()) {
             return;
         }
@@ -1289,9 +1288,7 @@ final class MountBehavior implements StationBehavior {
         pose.translate(2.2F, DISC_MIDDLE - 2.0F, -0.6F);
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
         pose.scale(2.4F, 2.4F, 2.4F);
-        minecraft.getItemRenderer().renderStatic(stack, net.minecraft.world.item.ItemDisplayContext.FIXED, light,
-                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose,
-                DiegesisClient.tinted(buffers, needColour()), minecraft.level, 0);
+        submitItem(stack, pose, DiegesisClient.tinted(buffers, needColour()), light);
         pose.popPose();
     }
 
@@ -1300,11 +1297,12 @@ final class MountBehavior implements StationBehavior {
      * breathing while it is in focus; bolder for red, the one colour that must read at a glance.
      */
     private void paintRing(int colour, boolean pulsing, com.mojang.blaze3d.vertex.PoseStack pose,
-            net.minecraft.client.renderer.MultiBufferSource buffers) {
+            com.pockyl.diegesis.api.client.SceneBuffers buffers) {
         if (colour == 0) {
             return;
         }
-        com.mojang.blaze3d.vertex.VertexConsumer quads = buffers.getBuffer(net.minecraft.client.renderer.RenderType.debugQuads());
+        com.mojang.blaze3d.vertex.VertexConsumer quads = buffers.getBuffer(
+                net.minecraft.client.renderer.rendertype.RenderTypes.debugQuads());
         org.joml.Matrix4f matrix = pose.last().pose();
         float pulse = pulsing ? 0.2F * (float) Math.sin(age * 6.0F) : 0.0F;
         float outer = DISC_RADIUS + ((colour & 0xFFFFFF) == LOCKED_RGB ? 2.2F : 1.0F) * RING_WIDTH + pulse;
@@ -1329,12 +1327,13 @@ final class MountBehavior implements StationBehavior {
      * focus has its line run from the icon to the body, brighter and a little bolder, and its diamond beats once it is there;
      * with the hand carrying a thing, that thing shows see-through where it goes on the body.
      */
-    private void paintLines(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers,
+    private void paintLines(com.mojang.blaze3d.vertex.PoseStack pose, com.pockyl.diegesis.api.client.SceneBuffers buffers,
             int light) {
         if (icy == 0) {
             return;
         }
-        com.mojang.blaze3d.vertex.VertexConsumer quads = buffers.getBuffer(net.minecraft.client.renderer.RenderType.debugQuads());
+        com.mojang.blaze3d.vertex.VertexConsumer quads = buffers.getBuffer(
+                net.minecraft.client.renderer.rendertype.RenderTypes.debugQuads());
         org.joml.Matrix4f matrix = pose.last().pose();
         float half = 0.06F * size;
         float dot = 0.4F * size;
@@ -1395,13 +1394,23 @@ final class MountBehavior implements StationBehavior {
         }
     }
 
+    /** Draws {@code stack} as an item frame shows it, through {@code buffers}. */
+    private static void submitItem(ItemStack stack, com.mojang.blaze3d.vertex.PoseStack pose,
+            com.pockyl.diegesis.api.client.SceneBuffers buffers, int light) {
+        Minecraft minecraft = Minecraft.getInstance();
+        net.minecraft.client.renderer.item.ItemStackRenderState state = new net.minecraft.client.renderer.item.ItemStackRenderState();
+        minecraft.getItemModelResolver().updateForTopItem(state, stack, net.minecraft.world.item.ItemDisplayContext.FIXED, minecraft.level,
+                null, 0);
+        state.submit(pose, buffers.submits(), light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0);
+    }
+
     private static void quad(com.mojang.blaze3d.vertex.VertexConsumer quads, org.joml.Matrix4f matrix, int argb, float... corners) {
         int a = argb >>> 24;
         int r = argb >> 16 & 0xFF;
         int g = argb >> 8 & 0xFF;
         int b = argb & 0xFF;
         for (int i = 0; i < 12; i += 3) {
-            quads.vertex(matrix, corners[i], corners[i + 1], corners[i + 2]).color(r, g, b, a).endVertex();
+            quads.addVertex(matrix, corners[i], corners[i + 1], corners[i + 2]).setColor(r, g, b, a);
         }
     }
 
@@ -1409,7 +1418,7 @@ final class MountBehavior implements StationBehavior {
      * An icon of Icy's board ({@code board}, see {@link #icons}): its ring, what the place holds, or what goes there see-through,
      * and what it waits for.
      */
-    private void paintIcon(int board, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers,
+    private void paintIcon(int board, com.mojang.blaze3d.vertex.PoseStack pose, com.pockyl.diegesis.api.client.SceneBuffers buffers,
             int light) {
         paintRing(lineColours[board], board == focus, pose, buffers);
         paintWorn(wornItems[board], pose, buffers, light);
@@ -1421,7 +1430,7 @@ final class MountBehavior implements StationBehavior {
      * One of Icy's tabs on the board: a white ring, brighter under the cursor, round its picture (the horse's head of its rider
      * tab, the cart); it gives a little when clicked.
      */
-    private void paintTab(int board, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers,
+    private void paintTab(int board, com.mojang.blaze3d.vertex.PoseStack pose, com.pockyl.diegesis.api.client.SceneBuffers buffers,
             int light) {
         boolean over = tabOver[board];
         float since = age - pressedAt[board];
@@ -1438,37 +1447,36 @@ final class MountBehavior implements StationBehavior {
             float h = 2.1F;
             float w = h * 16.0F / 21.0F;
             com.mojang.blaze3d.vertex.VertexConsumer picture = buffers.getBuffer(
-                    net.minecraft.client.renderer.RenderType.entityCutoutNoCull(IcyHorses.RIDER_TAB));
+                    net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCull(IcyHorses.RIDER_TAB));
             org.joml.Matrix4f matrix = pose.last().pose();
-            org.joml.Matrix3f normal = pose.last().normal();
+            com.mojang.blaze3d.vertex.PoseStack.Pose normal = pose.last();
             float[][] corners = {{-w, -h, 1.0F, 1.0F}, {w, -h, 0.0F, 1.0F}, {w, h, 0.0F, 0.0F}, {-w, h, 1.0F, 0.0F}};
             for (float[] c : corners) {
-                picture.vertex(matrix, c[0], DISC_MIDDLE + c[1], 0.0F).color(255, 255, 255, 255).uv(c[2], c[3])
-                        .overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
-                        .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(normal, 0.0F, 0.0F, -1.0F).endVertex();
+                picture.addVertex(matrix, c[0], DISC_MIDDLE + c[1], 0.0F).setColor(255, 255, 255, 255).setUv(c[2], c[3])
+                        .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                        .setLight(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).setNormal(normal, 0.0F, 0.0F, -1.0F);
             }
         }
         pose.popPose();
     }
 
     /** Icy's bond star, standing over the neck facing the camera's side, breathing a little as its screen's does. */
-    private void paintStar(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers,
+    private void paintStar(com.mojang.blaze3d.vertex.PoseStack pose, com.pockyl.diegesis.api.client.SceneBuffers buffers,
             int light) {
         if (star == null) {
             return;
         }
         float half = 3.0F * (1.0F + 0.04F * (float) Math.sin(age * 2.0F));
         com.mojang.blaze3d.vertex.VertexConsumer quad = buffers.getBuffer(
-                net.minecraft.client.renderer.RenderType.entityCutoutNoCull(star));
+                net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCull(star));
         org.joml.Matrix4f matrix = pose.last().pose();
-        org.joml.Matrix3f normal = pose.last().normal();
+        com.mojang.blaze3d.vertex.PoseStack.Pose normal = pose.last();
         float bob = 0.3F * (float) Math.sin(age * 1.6F);
         float[][] corners = {{-half, -half, 0.0F, 1.0F}, {half, -half, 1.0F, 1.0F}, {half, half, 1.0F, 0.0F}, {-half, half, 0.0F, 0.0F}};
         for (float[] c : corners) {
-            quad.vertex(matrix, 0.0F, c[1] + bob, right ? -c[0] : c[0]).color(255, 255, 255, 255).uv(c[2], c[3])
-                    .overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
-                    .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(normal, right ? 1.0F : -1.0F, 0.0F, 0.0F)
-                    .endVertex();
+            quad.addVertex(matrix, 0.0F, c[1] + bob, right ? -c[0] : c[0]).setColor(255, 255, 255, 255).setUv(c[2], c[3])
+                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                    .setLight(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).setNormal(normal, right ? 1.0F : -1.0F, 0.0F, 0.0F);
         }
         // Under it, what Icy's screen writes beside the horse: its speed and jump, small, in its own words.
         if (info.size() < 3) {
@@ -1481,7 +1489,7 @@ final class MountBehavior implements StationBehavior {
         pose.scale(-STATS_TEXT, -STATS_TEXT, STATS_TEXT);
         for (int line = 1; line <= 2; line++) {
             String text = info.get(line).getString();
-            font.drawInBatch(text, -font.width(text) * 0.5F, (line - 1) * 10.0F, 0xFFF0F0F0, true, pose.last().pose(), buffers,
+            font.drawInBatch(text, -font.width(text) * 0.5F, (line - 1) * 10.0F, 0xFFF0F0F0, true, pose.last().pose(), buffers::getBuffer,
                     net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         }
         pose.popPose();
