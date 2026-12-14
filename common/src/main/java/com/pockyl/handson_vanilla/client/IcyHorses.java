@@ -247,8 +247,8 @@ public final class IcyHorses {
                 currentOpacity = lookup.findStatic(visibility, "currentOpacity", MethodType.methodType(float.class));
                 upgradedFlag = staticAccessor("BH_UPGRADED_SADDLE");
                 barding = staticAccessor("BH_BARDING");
-            } catch (ClassNotFoundException serverSide) {
-                // No client classes (a dedicated server): nothing is drawn there.
+            } catch (ClassNotFoundException | LinkageError serverSide) {
+                // No client classes (a dedicated server, where its layer's parent class is missing): nothing is drawn there.
             }
         } catch (ClassNotFoundException absent) {
             layout = null;
