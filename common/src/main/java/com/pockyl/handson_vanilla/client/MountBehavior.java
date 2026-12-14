@@ -24,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import com.pockyl.diegesis.api.client.DiegesisClient;
 import com.pockyl.diegesis.api.client.MenuAccess;
 import com.pockyl.diegesis.api.client.StationBehavior;
 import com.pockyl.diegesis.api.client.StationView;
@@ -104,6 +105,8 @@ final class MountBehavior implements StationBehavior {
     private static final float STATS_TEXT = 0.22F;
     /** How much larger than the animal's pixels the board's icons are drawn. */
     private static final float ICON_SCALE = 1.15F;
+    /** Two icons whose centres come closer on screen than this many ring widths are pushed apart. */
+    private static final float SPREAD = 1.4F;
     /** Seconds a refused place and what it waits for blink. */
     private static final float REFUSED_FOR = 0.7F;
     /** Places hung side by side in a row on the flank; more go in a second row above. */
@@ -172,6 +175,9 @@ final class MountBehavior implements StationBehavior {
      * where on the body its line ends, in the scene.
      */
     private final float[][] icons = new float[BOARD][3];
+    /** The icons framed this frame: their nodes and float phases, settled together once all are placed. */
+    private final String[] framed = new String[BOARD];
+    private final float[] phases = new float[BOARD];
     private final float[][] anchors = new float[BOARD][3];
     /** Each icon's ring and line colour, 0 for none; the icon the carried or pointed-at thing goes to, -1 for none. */
     private final int[] lineColours = new int[BOARD];
@@ -392,6 +398,7 @@ final class MountBehavior implements StationBehavior {
         // turned to the camera.
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         Vector3f eye = toScene(view, camera, origin, ex, ey, ez);
+        java.util.Arrays.fill(framed, null);
         float[] hoof = anchors[IcyHorses.Place.HOOVES.ordinal()];
         float[] harness = anchors[IcyHorses.Place.HARNESS.ordinal()];
         frameIcon(view, animal, IcyHorses.Place.HOOVES, out * 10.0F, hoof[1] + 6.0F * s, hoof[2] - 16.0F * s, eye, 0.0F);
@@ -410,6 +417,7 @@ final class MountBehavior implements StationBehavior {
         // over the cart's menu.
         frameIcon(view, RIDER_TAB, RIDER_ICON, out * 2.0F, y1 + 16.0F * s, z0 - 23.0F * s, eye, 9.0F);
         frameIcon(view, CART_TAB, CART_ICON, out * 2.0F, y1 + 9.5F * s, z0 - 23.0F * s, eye, 10.1F);
+        settleIcons(view, eye);
         // The chest's box, its face on the camera's side where the chest's side is; the cart behind the rump.
         float chestFace = chest != null ? (right ? chest[1] : chest[0]) : 8.0F + out * 4.5F * s;
         float chestY = chest != null ? (chest[2] + chest[3]) * 0.5F : y1 + 3.0F * s;
@@ -432,21 +440,125 @@ final class MountBehavior implements StationBehavior {
 
     /**
      * Puts the board's icon {@code board} (node {@code id}) at {@code (outward, y, z)}: {@code outward} out from the flank on the
-     * camera's side, floating gently with its own {@code phase}, turned about the vertical to face {@code eye}.
+     * camera's side, floating gently with its own {@code phase}. {@link #settleIcons} moves it there once all are placed.
      */
     private void frameIcon(StationView view, String id, int board, float outward, float y, float z, Vector3f eye, float phase) {
         float[] icon = icons[board];
         icon[0] = (right ? x1 : x0) + outward * size;
-        icon[1] = y + ICON_FLOAT * size * (float) Math.sin(age * 1.3F + phase);
+        icon[1] = y;
         icon[2] = z;
-        // Drawn over everything, an icon must keep off the hotbar and the station's stacks over it (a low camera from the saddle).
-        icon[1] += hotbarLift(view, icon);
-        moveTo(view, id, icon[0], icon[1], icon[2], size * ICON_SCALE);
-        // The scene turns it a quarter round to face the -x side, and half round more on the right; from there towards the eye.
-        float dx = eye.x() - icon[0];
-        float dz = eye.z() - icon[2];
-        float turn = (float) Math.toDegrees(right ? Math.atan2(-dz, dx) : Math.atan2(dz, -dx));
-        view.node(id).ifPresent(node -> node.rotateTo(0.0F, (right ? 180.0F : 0.0F) + turn, 0.0F, 0.0F));
+        framed[board] = id;
+        phases[board] = phase;
+    }
+
+    /**
+     * Floats the framed icons, keeps them apart on screen and off the hotbar, then moves their nodes there, each turned about the
+     * vertical to face {@code eye}. Their places are fixed offsets round the body: on a small breed, or seen from the front or
+     * from above, two of them can come onto the same spot of the screen (the armour's over the horseshoe's, owner 2026-12-14).
+     */
+    private void settleIcons(StationView view, Vector3f eye) {
+        for (int board = 0; board < BOARD; board++) {
+            if (framed[board] != null) {
+                icons[board][1] += ICON_FLOAT * size * (float) Math.sin(age * 1.3F + phases[board]);
+            }
+        }
+        for (int pass = 0; pass < 4; pass++) {
+            spread(view, eye);
+            // Drawn over everything, an icon must keep off the hotbar and the station's stacks over it (a low camera from the saddle).
+            for (int board = 0; board < BOARD; board++) {
+                if (framed[board] != null) {
+                    icons[board][1] += hotbarLift(view, icons[board]);
+                }
+            }
+        }
+        for (int board = 0; board < BOARD; board++) {
+            String id = framed[board];
+            if (id == null) {
+                continue;
+            }
+            float[] icon = icons[board];
+            moveTo(view, id, icon[0], icon[1], icon[2], size * ICON_SCALE);
+            // The scene turns it a quarter round to face the -x side, and half round more on the right; from there towards the eye.
+            float dx = eye.x() - icon[0];
+            float dz = eye.z() - icon[2];
+            float turn = (float) Math.toDegrees(right ? Math.atan2(-dz, dx) : Math.atan2(dz, -dx));
+            view.node(id).ifPresent(node -> node.rotateTo(0.0F, (right ? 180.0F : 0.0F) + turn, 0.0F, 0.0F));
+        }
+    }
+
+    /**
+     * One pass pushing apart, half each, every two framed icons whose rings come closer on screen (as the last frame was drawn)
+     * than {@link #SPREAD} ring widths. They move in the plane facing the camera, so only where they show changes; their lines
+     * still end on their places.
+     */
+    private void spread(StationView view, Vector3f eye) {
+        float middle = DISC_MIDDLE * size * ICON_SCALE;
+        float radius = (DISC_RADIUS + 0.6F) * size * ICON_SCALE;
+        float[][] screen = new float[BOARD][];
+        // Per icon: its centre on screen, its ring's radius there, the horizontal across the view, the screen motion of a step
+        // along it and of a step up.
+        float[][] step = new float[BOARD][];
+        for (int board = 0; board < BOARD; board++) {
+            if (framed[board] == null) {
+                continue;
+            }
+            float[] icon = icons[board];
+            float centre = icon[1] + middle;
+            float vx = icon[0] - eye.x();
+            float vz = icon[2] - eye.z();
+            float length = (float) Math.sqrt(vx * vx + vz * vz);
+            if (length < 0.001F) {
+                continue;
+            }
+            float hx = vz / length;
+            float hz = -vx / length;
+            java.util.Optional<org.joml.Vector2f> at = DiegesisClient.toScreen(view.toWorld(icon[0], centre, icon[2]));
+            java.util.Optional<org.joml.Vector2f> across = DiegesisClient.toScreen(view.toWorld(icon[0] + hx, centre, icon[2] + hz));
+            java.util.Optional<org.joml.Vector2f> up = DiegesisClient.toScreen(view.toWorld(icon[0], centre + 1.0F, icon[2]));
+            if (at.isEmpty() || across.isEmpty() || up.isEmpty()) {
+                continue;
+            }
+            float upX = up.get().x() - at.get().x();
+            float upY = up.get().y() - at.get().y();
+            screen[board] = new float[] {at.get().x(), at.get().y(), radius * (float) Math.sqrt(upX * upX + upY * upY)};
+            step[board] = new float[] {hx, hz, across.get().x() - at.get().x(), across.get().y() - at.get().y(), upX, upY};
+        }
+        for (int a = 0; a < BOARD; a++) {
+            for (int b = a + 1; b < BOARD && screen[a] != null; b++) {
+                if (screen[b] == null) {
+                    continue;
+                }
+                float need = SPREAD * (screen[a][2] + screen[b][2]);
+                float dx = screen[a][0] - screen[b][0];
+                float dy = screen[a][1] - screen[b][1];
+                float apart = (float) Math.sqrt(dx * dx + dy * dy);
+                if (apart >= need) {
+                    continue;
+                }
+                // On the same spot, the higher of the two goes up.
+                float ux = apart < 0.5F ? 0.0F : dx / apart;
+                float uy = apart < 0.5F ? (icons[a][1] >= icons[b][1] ? -1.0F : 1.0F) : dy / apart;
+                float push = (need - apart) * 0.5F;
+                nudge(a, screen[a], step[a], ux * push, uy * push);
+                nudge(b, screen[b], step[b], -ux * push, -uy * push);
+            }
+        }
+    }
+
+    /** Moves the icon {@code board} by {@code (sx, sy)} GUI pixels on screen, in the plane facing the camera. */
+    private void nudge(int board, float[] screen, float[] step, float sx, float sy) {
+        float det = step[2] * step[5] - step[4] * step[3];
+        if (Math.abs(det) < 1.0E-6F) {
+            return;
+        }
+        float along = (sx * step[5] - step[4] * sy) / det;
+        float rise = (step[2] * sy - step[3] * sx) / det;
+        float[] icon = icons[board];
+        icon[0] += along * step[0];
+        icon[2] += along * step[1];
+        icon[1] += rise;
+        screen[0] += sx;
+        screen[1] += sy;
     }
 
     /**
@@ -456,9 +568,9 @@ final class MountBehavior implements StationBehavior {
     private float hotbarLift(StationView view, float[] icon) {
         float radius = (DISC_RADIUS + 0.6F) * size * ICON_SCALE;
         float foot = icon[1] + DISC_MIDDLE * size * ICON_SCALE - radius;
-        java.util.Optional<org.joml.Vector2f> low = com.pockyl.diegesis.api.client.DiegesisClient.toScreen(
+        java.util.Optional<org.joml.Vector2f> low = DiegesisClient.toScreen(
                 view.toWorld(icon[0], foot, icon[2]));
-        java.util.Optional<org.joml.Vector2f> high = com.pockyl.diegesis.api.client.DiegesisClient.toScreen(
+        java.util.Optional<org.joml.Vector2f> high = DiegesisClient.toScreen(
                 view.toWorld(icon[0], foot + 1.0F, icon[2]));
         if (low.isEmpty() || high.isEmpty()) {
             return 0.0F;
@@ -1017,7 +1129,7 @@ final class MountBehavior implements StationBehavior {
                 return ItemStack.EMPTY;
             }
         }
-        return com.pockyl.diegesis.api.client.DiegesisClient.hoveredStack();
+        return DiegesisClient.hoveredStack();
     }
 
     /** The place of the board whose icon is under the cursor; -1 for none. */
@@ -1069,7 +1181,7 @@ final class MountBehavior implements StationBehavior {
         if (stack == null || stack.isEmpty()) {
             return;
         }
-        paintItem(stack, hovering, pose, com.pockyl.diegesis.api.client.DiegesisClient.tinted(buffers, argb), light);
+        paintItem(stack, hovering, pose, DiegesisClient.tinted(buffers, argb), light);
     }
 
     /**
@@ -1081,7 +1193,7 @@ final class MountBehavior implements StationBehavior {
         if (stack == null || stack.isEmpty()) {
             return;
         }
-        paintItem(stack, false, pose, com.pockyl.diegesis.api.client.DiegesisClient.items(buffers), light);
+        paintItem(stack, false, pose, DiegesisClient.items(buffers), light);
         paintBar(stack, stack.getItem() instanceof net.minecraft.world.item.BlockItem, pose, buffers);
     }
 
@@ -1099,7 +1211,7 @@ final class MountBehavior implements StationBehavior {
         pose.scale(5.0F, 5.0F, 5.0F);
         minecraft.getItemRenderer().renderStatic(stack, net.minecraft.world.item.ItemDisplayContext.FIXED, light,
                 net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose,
-                com.pockyl.diegesis.api.client.DiegesisClient.items(buffers), minecraft.level, 0);
+                DiegesisClient.items(buffers), minecraft.level, 0);
         pose.popPose();
         paintBar(stack, block, pose, buffers);
     }
@@ -1179,7 +1291,7 @@ final class MountBehavior implements StationBehavior {
         pose.scale(2.4F, 2.4F, 2.4F);
         minecraft.getItemRenderer().renderStatic(stack, net.minecraft.world.item.ItemDisplayContext.FIXED, light,
                 net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose,
-                com.pockyl.diegesis.api.client.DiegesisClient.tinted(buffers, needColour()), minecraft.level, 0);
+                DiegesisClient.tinted(buffers, needColour()), minecraft.level, 0);
         pose.popPose();
     }
 
