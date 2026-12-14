@@ -56,22 +56,31 @@ final class MountBehavior implements StationBehavior {
     static final String INFO = "info";
     /** Behind the rump, where Icy's Better Horses' hitched cart is: a click opens the cart's menu, as its cart tab does. */
     static final String CART = "cart";
+    /** The ending of the saddle's and the armour's icons on Icy's board ({@code saddle_icon}, {@code armor_icon}). */
+    static final String ICON = "_icon";
     /** A thing carried to a place that takes it, as it will be there; and to one that does not take it yet. */
     private static final int GHOST = 0x99FFFFFF;
     private static final int GHOST_LOCKED = 0xA6FF4A3A;
     /** An empty place of Icy's board while nothing is carried: what goes there, faint; red where it waits for something. */
     private static final int GHOST_IDLE = 0x80FFFFFF;
-    private static final int GHOST_IDLE_LOCKED = 0x8CFF9C90;
+    private static final int GHOST_IDLE_LOCKED = 0x99FFE0DA;
     /** The scene node whose painter draws the board's lines: at the scene's origin, unturned, so it paints in scene pixels. */
     private static final String LINES = "gear_lines";
     /** How far the board's icons float up and down, in the animal's pixels. */
     private static final float ICON_FLOAT = 0.35F;
-    /** The board's colour for what is on (gold); white is for what may go on, red for what waits for something. */
+    /** The board's colours: what is on (gold), what waits for something (red); white is for what may go on. */
     private static final int WORN_RGB = 0xF2C55C;
+    private static final int LOCKED_RGB = 0xFF3A2A;
+    /** The board's own icons for the saddle and the armour, after the added places' in its arrays; and how many there are. */
+    private static final int SADDLE_ICON = MountCompat.MAX_EXTRAS;
+    private static final int ARMOR_ICON = MountCompat.MAX_EXTRAS + 1;
+    private static final int BOARD = MountCompat.MAX_EXTRAS + 2;
     /** The thin ring round an icon: its radius and how high its middle is over the icon's foot, in the icon's pixels. */
     private static final float DISC_RADIUS = 2.7F;
     private static final float DISC_MIDDLE = 2.2F;
     private static final float RING_WIDTH = 0.14F;
+    /** The size of the speed and jump under Icy's bond star: the info node's pixels per pixel of the font. */
+    private static final float STATS_TEXT = 0.22F;
     /** How much larger than the animal's pixels the board's icons are drawn. */
     private static final float ICON_SCALE = 1.15F;
     /** Seconds a refused place and what it waits for blink. */
@@ -133,15 +142,18 @@ final class MountBehavior implements StationBehavior {
      */
     private float x0, x1, y0, y1, z0, z1;
     /** What the places show, see-through, and in which colour (white: it goes there; red: not yet); empty for none. */
-    private final ItemStack[] ghosts = new ItemStack[MountCompat.MAX_EXTRAS];
-    private final int[] ghostColours = new int[MountCompat.MAX_EXTRAS];
+    private final ItemStack[] ghosts = new ItemStack[BOARD];
+    private final int[] ghostColours = new int[BOARD];
     /** What a locked place of Icy's waits for (its upgraded saddle, armour, the cart unhitched), shown at its icon; empty for none. */
-    private final ItemStack[] badges = new ItemStack[MountCompat.MAX_EXTRAS];
-    /** Icy's board: where each place's icon stands over the back and where on the body its line ends, in the scene. */
-    private final float[][] icons = new float[IcyHorses.Place.values().length][3];
-    private final float[][] anchors = new float[IcyHorses.Place.values().length][3];
-    /** Each place's line colour, 0 for none; the place the carried thing goes to, -1 for none. */
-    private final int[] lineColours = new int[IcyHorses.Place.values().length];
+    private final ItemStack[] badges = new ItemStack[BOARD];
+    /**
+     * Icy's board, by its index (Icy's places, then {@link #SADDLE_ICON} and {@link #ARMOR_ICON}): where each icon stands and
+     * where on the body its line ends, in the scene.
+     */
+    private final float[][] icons = new float[BOARD][3];
+    private final float[][] anchors = new float[BOARD][3];
+    /** Each icon's ring and line colour, 0 for none; the icon the carried thing goes to, -1 for none. */
+    private final int[] lineColours = new int[BOARD];
     private int target = -1;
     /** Seconds left of the blink after a refusal. */
     private float refused;
@@ -154,12 +166,10 @@ final class MountBehavior implements StationBehavior {
         view.setInventoryFilter(stack -> usable(view, stack));
         for (int i = 0; i < MountCompat.MAX_EXTRAS; i++) {
             int index = i;
-            view.node(EXTRA + "_" + i).ifPresent(node -> node.setPainter((pose, buffers, light) -> {
-                paintRing(index, pose, buffers);
-                paintItem(ghosts[index], ghostColours[index], false, pose, buffers, light);
-                paintBadge(badges[index], pose, buffers, light);
-            }));
+            view.node(EXTRA + "_" + i).ifPresent(node -> node.setPainter((pose, buffers, light) -> paintIcon(index, pose, buffers, light)));
         }
+        view.node(SADDLE + ICON).ifPresent(node -> node.setPainter((pose, buffers, light) -> paintIcon(SADDLE_ICON, pose, buffers, light)));
+        view.node(ARMOR + ICON).ifPresent(node -> node.setPainter((pose, buffers, light) -> paintIcon(ARMOR_ICON, pose, buffers, light)));
         view.node(LINES).ifPresent(node -> node.setPainter(this::paintLines));
         view.node(INFO).ifPresent(node -> node.setPainter(this::paintStar));
     }
@@ -203,6 +213,8 @@ final class MountBehavior implements StationBehavior {
         // The head, for what another mod's screen writes about the animal; enabled in frame while there is something to read.
         place(view, INFO, new float[] {0.0F, shape.backTop() + 1.0F * size, -16.0F * size}, size, true);
         place(view, CART, body, size, false);
+        place(view, SADDLE + ICON, body, size, false);
+        place(view, ARMOR + ICON, body, size, false);
         hooks = null;
         info = List.of();
         infoIn = 0;
@@ -280,27 +292,34 @@ final class MountBehavior implements StationBehavior {
         float s = size;
         float[] chest = sceneBox(view, IcyHorses.chestCorners(), origin, ex, ey, ez);
         float chestZ = chest != null ? (chest[4] + chest[5]) * 0.5F : z0 + 0.8F * length;
-        setAnchor(IcyHorses.Place.CHEST, 8.0F, y1, chestZ);
-        setAnchor(IcyHorses.Place.HOOVES, side - out * 1.5F * s, 0.6F * s, z0 + 0.12F * length);
-        setAnchor(IcyHorses.Place.MEDKIT, side + out * 0.2F, y0 + 0.3F * height, z0 + 0.7F * length);
-        setAnchor(IcyHorses.Place.HARNESS, side + out * 0.2F, y0 + 0.45F * height, z0 + 0.45F * length);
-        setAnchor(IcyHorses.Place.CARPET, (8.0F + side) * 0.5F, y1, z0 + 0.42F * length);
-        setAnchor(IcyHorses.Place.BANNER, 8.0F, y1, z0 + 0.76F * length);
-        // The icons around the horse, each in the open space next to its place, as a gear screen frames them: the horseshoe before
-        // the front hoof, the harness under the belly, the medkit and the chest behind the rump, low and high, the carpet over the
-        // saddle, the banner high over the rump. At a few depths towards the camera, floating a little, turned to the camera.
+        setAnchor(IcyHorses.Place.CHEST.ordinal(), 8.0F, y1, chestZ);
+        setAnchor(IcyHorses.Place.HOOVES.ordinal(), side - out * 1.5F * s, 0.6F * s, z0 + 0.12F * length);
+        setAnchor(IcyHorses.Place.MEDKIT.ordinal(), side + out * 0.2F, y0 + 0.3F * height, z0 + 0.7F * length);
+        setAnchor(IcyHorses.Place.HARNESS.ordinal(), side + out * 0.2F, y0 + 0.45F * height, z0 + 0.45F * length);
+        setAnchor(IcyHorses.Place.CARPET.ordinal(), side + out * 0.2F, y1 - 0.15F * height, z0 + 0.55F * length);
+        setAnchor(IcyHorses.Place.BANNER.ordinal(), 8.0F, y1, z0 + 0.76F * length);
+        setAnchor(SADDLE_ICON, (8.0F + side) * 0.5F, y1, z0 + 0.35F * length);
+        setAnchor(ARMOR_ICON, side + out * 0.2F, y0 + 0.65F * height, z0 + 0.15F * length);
+        // The icons around the horse, each in the open space next to its place, as a gear screen frames them: before the chest the
+        // armour, before the front hoof the horseshoe, under the belly the harness, behind the rump the medkit and the chest (low,
+        // high), over the back the saddle, the carpet and the banner. At a few depths towards the camera, floating a little,
+        // turned to the camera.
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         Vector3f eye = toScene(view, camera, origin, ex, ey, ez);
         float[] hoof = anchors[IcyHorses.Place.HOOVES.ordinal()];
         float[] harness = anchors[IcyHorses.Place.HARNESS.ordinal()];
-        float[] carpet = anchors[IcyHorses.Place.CARPET.ordinal()];
-        float[] banner = anchors[IcyHorses.Place.BANNER.ordinal()];
         frameIcon(view, animal, IcyHorses.Place.HOOVES, out * 10.0F, hoof[1] + 6.0F * s, hoof[2] - 16.0F * s, eye, 0.0F);
         frameIcon(view, animal, IcyHorses.Place.HARNESS, out * 12.0F, y0 - 6.0F * s, harness[2] + 2.0F * s, eye, 1.1F);
-        frameIcon(view, animal, IcyHorses.Place.MEDKIT, out * 8.0F, y0 + 0.2F * height, z1 + 15.0F * s, eye, 2.3F);
-        frameIcon(view, animal, IcyHorses.Place.CHEST, out * 6.0F, y1 + 6.0F * s, z1 + 14.0F * s, eye, 3.4F);
-        frameIcon(view, animal, IcyHorses.Place.BANNER, out * 7.0F, y1 + 15.0F * s, banner[2] + 9.0F * s, eye, 4.6F);
-        frameIcon(view, animal, IcyHorses.Place.CARPET, out * 9.0F, y1 + 12.0F * s, carpet[2] - 7.0F * s, eye, 5.7F);
+        frameIcon(view, animal, IcyHorses.Place.MEDKIT, out * 8.0F, y0 + 0.15F * height, z1 + 15.0F * s, eye, 2.3F);
+        frameIcon(view, animal, IcyHorses.Place.CHEST, out * 6.0F, y1 + 3.0F * s, z1 + 15.0F * s, eye, 3.4F);
+        frameIcon(view, animal, IcyHorses.Place.BANNER, out * 7.0F, y1 + 13.0F * s, z1 + 5.0F * s, eye, 4.6F);
+        frameIcon(view, animal, IcyHorses.Place.CARPET, out * 9.0F, y1 + 16.0F * s, z0 + 0.62F * length, eye, 5.7F);
+        if (animal.isSaddleable()) {
+            frameIcon(view, SADDLE + ICON, SADDLE_ICON, out * 9.0F, y1 + 13.0F * s, z0 + 0.3F * length, eye, 6.8F);
+        }
+        if (animal.canWearArmor()) {
+            frameIcon(view, ARMOR + ICON, ARMOR_ICON, out * 11.0F, y0 + 0.55F * height, z0 - 15.0F * s, eye, 7.9F);
+        }
         // The chest's box, its face on the camera's side where the chest's side is; the cart behind the rump.
         float chestFace = chest != null ? (right ? chest[1] : chest[0]) : 8.0F + out * 4.5F * s;
         float chestY = chest != null ? (chest[2] + chest[3]) * 0.5F : y1 + 3.0F * s;
@@ -310,39 +329,39 @@ final class MountBehavior implements StationBehavior {
             moveTo(view, CHEST, chestFace - out * 1.5F * chestSize, chestY, chestZ, chestSize);
         }
         moveTo(view, CART, 8.0F, y0 + 0.5F * height, z1 + 6.0F * s, s);
-        moveTo(view, INFO, 8.0F + out * 1.0F * s, y1 + 14.0F * s, z0 - 10.0F * s, 0.6F * s);
+        moveTo(view, INFO, 8.0F + out * 1.0F * s, y1 + 17.0F * s, z0 - 16.0F * s, 0.6F * s);
+    }
+
+    /** {@link #frameIcon(StationView, String, int, float, float, float, Vector3f, float)} for one of Icy's places this horse has. */
+    private void frameIcon(StationView view, AbstractHorse animal, IcyHorses.Place place, float outward, float y, float z, Vector3f eye,
+            float phase) {
+        if (place.ordinal() < icy && !IcyHorses.samples(animal, place).isEmpty()) {
+            frameIcon(view, EXTRA + "_" + place.ordinal(), place.ordinal(), outward, y, z, eye, phase);
+        }
     }
 
     /**
-     * Puts the icon of {@code place} at {@code (outward, y, z)}: {@code outward} out from the flank on the camera's side, floating
-     * gently with its own {@code phase}, turned about the vertical to face {@code eye}; a place this horse has none of is left out.
+     * Puts the board's icon {@code board} (node {@code id}) at {@code (outward, y, z)}: {@code outward} out from the flank on the
+     * camera's side, floating gently with its own {@code phase}, turned about the vertical to face {@code eye}.
      */
-    private void frameIcon(StationView view, AbstractHorse animal, IcyHorses.Place place, float outward, float y, float z, Vector3f eye,
-            float phase) {
-        if (place.ordinal() >= icy || IcyHorses.samples(animal, place).isEmpty()) {
-            return;
-        }
-        float[] icon = icons[place.ordinal()];
+    private void frameIcon(StationView view, String id, int board, float outward, float y, float z, Vector3f eye, float phase) {
+        float[] icon = icons[board];
         icon[0] = (right ? x1 : x0) + outward * size;
         icon[1] = y + ICON_FLOAT * size * (float) Math.sin(age * 1.3F + phase);
         icon[2] = z;
-        moveIcy(view, place, icon[0], icon[1], icon[2], size * ICON_SCALE);
+        moveTo(view, id, icon[0], icon[1], icon[2], size * ICON_SCALE);
         // The scene turns it a quarter round to face the -x side, and half round more on the right; from there towards the eye.
         float dx = eye.x() - icon[0];
         float dz = eye.z() - icon[2];
         float turn = (float) Math.toDegrees(right ? Math.atan2(-dz, dx) : Math.atan2(dz, -dx));
-        view.node(EXTRA + "_" + place.ordinal()).ifPresent(node -> node.rotateTo(0.0F, (right ? 180.0F : 0.0F) + turn, 0.0F, 0.0F));
+        view.node(id).ifPresent(node -> node.rotateTo(0.0F, (right ? 180.0F : 0.0F) + turn, 0.0F, 0.0F));
     }
 
-    private void setAnchor(IcyHorses.Place place, float x, float y, float z) {
-        float[] at = anchors[place.ordinal()];
+    private void setAnchor(int board, float x, float y, float z) {
+        float[] at = anchors[board];
         at[0] = x;
         at[1] = y;
         at[2] = z;
-    }
-
-    private void moveIcy(StationView view, IcyHorses.Place place, float x, float y, float z, float scale) {
-        moveTo(view, EXTRA + "_" + place.ordinal(), x, y, z, scale);
     }
 
     /** Moves node {@code id} to the scene position {@code (x, y, z)} at {@code scale}, at once. */
@@ -511,16 +530,20 @@ final class MountBehavior implements StationBehavior {
             if (IcyHorses.openCart(animal)) {
                 StationHands.play(view, SoundEvents.WOODEN_TRAPDOOR_OPEN, CART, 0.5F, 1.0F);
             }
-        } else if (SADDLE.equals(node) && handle.getCarried().isEmpty() && IcyHorses.saddleLocked(handle)) {
+        } else if ((SADDLE.equals(node) || (SADDLE + ICON).equals(node)) && handle.getCarried().isEmpty()
+                && IcyHorses.saddleLocked(handle)) {
             // Icy's: the saddle stays while a cart is hitched to it; its own words, as its screen says them.
-            refuse(view, SADDLE, "message.icys-better-horses.saddle_cart_attached");
-        } else if (ARMOR.equals(node) && handle.getCarried().isEmpty() && handle.getSlot(1).hasItem()
+            refuse(view, node, "message.icys-better-horses.saddle_cart_attached");
+        } else if ((ARMOR.equals(node) || (ARMOR + ICON).equals(node)) && handle.getCarried().isEmpty() && handle.getSlot(1).hasItem()
                 && !handle.getSlot(1).mayPickup(player)) {
             // Armour that does not come off (Icy's enchanted barding, a curse): the horse shakes it, the armour stays.
-            refuse(view, ARMOR, null);
+            refuse(view, node, null);
         } else if (icy > IcyHorses.Place.HARNESS.ordinal() && (EXTRA + "_" + IcyHorses.Place.HARNESS.ordinal()).equals(node)
                 && handle.getCarried().isEmpty() && IcyHorses.lock(handle, IcyHorses.Place.HARNESS) == IcyHorses.Lock.CART) {
-            refuse(view, node, "message.icys-better-horses.cart_chest_locked");
+            // The hitched cart's icon: its menu, as Icy's cart tab opens it.
+            if (IcyHorses.openCart(animal)) {
+                StationHands.play(view, SoundEvents.WOODEN_TRAPDOOR_OPEN, node, 0.5F, 1.0F);
+            }
         }
     }
 
@@ -532,6 +555,15 @@ final class MountBehavior implements StationBehavior {
         AbstractContainerMenu handle = view.menu() == null ? null : view.menu().handle();
         if (animal == null || handle == null) {
             return false;
+        }
+        if ((SADDLE + ICON).equals(node) || (ARMOR + ICON).equals(node)) {
+            // Brought to the saddle's or the armour's icon: on if its slot takes it, else refused there.
+            int slot = node.startsWith(SADDLE) ? 0 : 1;
+            if (fitsSlot(handle, slot, stack)) {
+                return false;
+            }
+            refuse(view, node, null);
+            return true;
         }
         int icon = iconIndex(node);
         if (icon >= 0) {
@@ -746,6 +778,42 @@ final class MountBehavior implements StationBehavior {
             });
             tiesOn |= active && !carried.isEmpty() && !slot.hasItem() && slot.mayPlace(carried);
         }
+        // The saddle's and the armour's icons on Icy's board, as its screen has their slots beside its gear.
+        LocalPlayer player = Minecraft.getInstance().player;
+        for (int slot = 0; slot < 2; slot++) {
+            int board = slot == 0 ? SADDLE_ICON : ARMOR_ICON;
+            boolean has = icy > 0 && handle != null && player != null && (slot == 0 ? animal.isSaddleable() : animal.canWearArmor());
+            ghosts[board] = ItemStack.EMPTY;
+            badges[board] = ItemStack.EMPTY;
+            lineColours[board] = 0;
+            ItemStack tip = ItemStack.EMPTY;
+            if (has) {
+                net.minecraft.world.inventory.Slot menuSlot = handle.getSlot(slot);
+                boolean hung = menuSlot.hasItem();
+                // The saddle stays while a cart is hitched to it; armour that does not come off (Icy's enchanted barding).
+                boolean locked = slot == 0 ? IcyHorses.saddleLocked(handle) : hung && !menuSlot.mayPickup(player);
+                boolean goes = !carried.isEmpty() && menuSlot.isActive() && !hung && menuSlot.mayPlace(carried);
+                List<ItemStack> samples = samples(menuSlot, slot == 0 ? SADDLES : ARMOURS);
+                if (!hung && (goes || !samples.isEmpty())) {
+                    ghosts[board] = goes ? carried.copyWithCount(1) : samples.get((int) (age / 1.5F) % samples.size());
+                    ghostColours[board] = goes ? GHOST : GHOST_IDLE;
+                    tip = goes ? ItemStack.EMPTY : samples.get(0);
+                }
+                if (locked && slot == 0 && refused > 0.0F) {
+                    badges[board] = IcyHorses.cartItem();
+                }
+                if (goes) {
+                    target = board;
+                }
+                lineColours[board] = lineColour(hung, locked, goes, carried.isEmpty());
+            }
+            ItemStack tipNow = tip;
+            view.node((slot == 0 ? SADDLE : ARMOR) + ICON).ifPresent(node -> {
+                node.setVisible(has);
+                node.setEnabled(has);
+                node.setTooltipItem(tipNow);
+            });
+        }
         if (icy > IcyHorses.Place.CARPET.ordinal() && handle != null) {
             // Icy's carpet covers the saddle: a click on the back takes the carpet first.
             boolean carpet = handle.getSlot(added.get(IcyHorses.Place.CARPET.ordinal())).isActive()
@@ -765,9 +833,28 @@ final class MountBehavior implements StationBehavior {
      * something is carried, bright to where it goes and faint to the rest.
      */
     private static int lineColour(boolean hung, boolean locked, boolean goes, boolean handFree) {
-        int rgb = hung ? WORN_RGB : locked ? 0xFF4A3A : 0xFFFFFF;
-        int alpha = goes ? 0xE6 : !handFree ? 0x33 : hung ? 0xB3 : locked ? 0x80 : 0x66;
+        int rgb = hung ? WORN_RGB : locked ? LOCKED_RGB : 0xFFFFFF;
+        int alpha = goes ? 0xE6 : !handFree ? 0x40 : hung ? 0xB3 : locked ? 0xD9 : 0x99;
         return alpha << 24 | rgb;
+    }
+
+    /** What the saddle's and the armour's icons show while empty: those of {@code candidates} the slot takes, one at a time. */
+    private static final List<ItemStack> SADDLES = List.of(new ItemStack(net.minecraft.world.item.Items.SADDLE));
+    private static final List<ItemStack> ARMOURS = List.of(new ItemStack(net.minecraft.world.item.Items.IRON_HORSE_ARMOR),
+            new ItemStack(net.minecraft.world.item.Items.DIAMOND_HORSE_ARMOR), new ItemStack(net.minecraft.world.item.Items.WHITE_CARPET));
+
+    private static List<ItemStack> samples(net.minecraft.world.inventory.Slot slot, List<ItemStack> candidates) {
+        List<ItemStack> fit = new java.util.ArrayList<>();
+        ItemStack upgraded = slot.index == 0 ? IcyHorses.upgradedSaddle() : ItemStack.EMPTY;
+        if (!upgraded.isEmpty() && slot.mayPlace(upgraded)) {
+            fit.add(upgraded);
+        }
+        for (ItemStack stack : candidates) {
+            if (slot.mayPlace(stack)) {
+                fit.add(stack);
+            }
+        }
+        return fit;
     }
 
     /** The colour of what a locked place waits for: a slow breath, a quick blink right after a refusal. */
@@ -837,14 +924,15 @@ final class MountBehavior implements StationBehavior {
      */
     private void paintRing(int index, com.mojang.blaze3d.vertex.PoseStack pose,
             net.minecraft.client.renderer.MultiBufferSource buffers) {
-        if (index >= icy || lineColours[index] == 0) {
+        if (index >= icy && index < MountCompat.MAX_EXTRAS || lineColours[index] == 0) {
             return;
         }
         com.mojang.blaze3d.vertex.VertexConsumer quads = buffers.getBuffer(net.minecraft.client.renderer.RenderType.debugQuads());
         org.joml.Matrix4f matrix = pose.last().pose();
         int ring = lineColours[index];
         float pulse = index == target ? 0.2F * (float) Math.sin(age * 6.0F) : 0.0F;
-        float outer = DISC_RADIUS + RING_WIDTH + pulse;
+        // A place that waits for something has a bolder ring: red is the one colour that must read at a glance.
+        float outer = DISC_RADIUS + ((ring & 0xFFFFFF) == LOCKED_RGB ? 2.2F : 1.0F) * RING_WIDTH + pulse;
         // Just behind the icon: the scene turns the node's -z to the camera.
         float back = 0.9F;
         int segments = 24;
@@ -875,13 +963,13 @@ final class MountBehavior implements StationBehavior {
         float half = 0.06F * size;
         float dot = 0.4F * size;
         float out = right ? 0.25F : -0.25F;
-        for (IcyHorses.Place place : IcyHorses.Place.values()) {
-            int colour = lineColours[place.ordinal()];
-            if (place.ordinal() >= icy || colour == 0) {
+        for (int board = 0; board < BOARD; board++) {
+            int colour = lineColours[board];
+            if (board >= icy && board < MountCompat.MAX_EXTRAS || colour == 0) {
                 continue;
             }
-            float[] icon = icons[place.ordinal()];
-            float[] to = anchors[place.ordinal()];
+            float[] icon = icons[board];
+            float[] to = anchors[board];
             // From the rim of the icon's disc to the place on the body.
             float cy = icon[1] + DISC_MIDDLE * size * ICON_SCALE;
             float dy = to[1] - cy;
@@ -899,7 +987,7 @@ final class MountBehavior implements StationBehavior {
             quad(quads, matrix, colour, icon[0], fy + py, fz + pz, icon[0], fy - py, fz - pz,
                     to[0] + out, to[1] - py, to[2] - pz, to[0] + out, to[1] + py, to[2] + pz);
             // A diamond where it ends, larger while the carried thing goes there.
-            float d = place.ordinal() == target ? dot * (1.4F + 0.25F * (float) Math.sin(age * 6.0F)) : dot;
+            float d = board == target ? dot * (1.4F + 0.25F * (float) Math.sin(age * 6.0F)) : dot;
             float x = to[0] + out * 1.2F;
             quad(quads, matrix, colour | 0xFF000000, x, to[1] - d, to[2], x, to[1], to[2] + d, x, to[1] + d, to[2], x, to[1],
                     to[2] - d);
@@ -925,6 +1013,14 @@ final class MountBehavior implements StationBehavior {
         }
     }
 
+    /** An icon of Icy's board ({@code board}, see {@link #icons}): its ring, what goes there see-through, what it waits for. */
+    private void paintIcon(int board, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers,
+            int light) {
+        paintRing(board, pose, buffers);
+        paintItem(ghosts[board], ghostColours[board], false, pose, buffers, light);
+        paintBadge(badges[board], pose, buffers, light);
+    }
+
     /** Icy's bond star, standing over the neck facing the camera's side, breathing a little as its screen's does. */
     private void paintStar(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers,
             int light) {
@@ -944,6 +1040,21 @@ final class MountBehavior implements StationBehavior {
                     .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(normal, right ? 1.0F : -1.0F, 0.0F, 0.0F)
                     .endVertex();
         }
+        // Under it, what Icy's screen writes beside the horse: its speed and jump, small, in its own words.
+        if (info.size() < 3) {
+            return;
+        }
+        net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
+        pose.pushPose();
+        pose.translate(0.0F, bob - half - 0.6F, 0.0F);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(right ? -90.0F : 90.0F));
+        pose.scale(-STATS_TEXT, -STATS_TEXT, STATS_TEXT);
+        for (int line = 1; line <= 2; line++) {
+            String text = info.get(line).getString();
+            font.drawInBatch(text, -font.width(text) * 0.5F, (line - 1) * 10.0F, 0xFFF0F0F0, true, pose.last().pose(), buffers,
+                    net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+        }
+        pose.popPose();
     }
 
     /** Whether the menu's slot {@code slot} is in use and takes {@code stack}. */
