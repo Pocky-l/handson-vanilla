@@ -1,6 +1,7 @@
 # Changelog
 
 ## [1.4.1+26.1.2] - 2026-12-14
+- New setting `furnace_doors` in `config/handson_vanilla.properties`: set it to `false` and the furnace, smoker and blast furnace have no grille doors, glass door or hatch, in the world and at the station; their mouths stay open and nothing swings. For resource packs that draw their own furnace fronts.
 - Fixed: with [Simple Horse QOL](https://modrinth.com/mod/simple-horse-qol) the horse was invisible at the station.
 
 ## [1.4.0+26.1.2] - 2026-12-13

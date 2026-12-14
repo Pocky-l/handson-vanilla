@@ -72,7 +72,8 @@ final class FurnacePack {
 
         @Override
         public IoSupplier<InputStream> getResource(PackType type, Identifier location) {
-            return type == PackType.CLIENT_RESOURCES && RemodelledBlocks.served(location.getPath()) ? super.getResource(type, location) : null;
+            return type == PackType.CLIENT_RESOURCES && RemodelledBlocks.served(location.getPath())
+                    ? super.getResource(type, source(location)) : null;
         }
 
         @Override
@@ -80,10 +81,24 @@ final class FurnacePack {
             if (type == PackType.CLIENT_RESOURCES) {
                 super.listResources(type, namespace, path, (id, resource) -> {
                     if (RemodelledBlocks.served(id.getPath())) {
-                        output.accept(id, resource);
+                        IoSupplier<InputStream> file = source(id).equals(id) ? resource : super.getResource(type, source(id));
+                        if (file != null) {
+                            output.accept(id, file);
+                        }
                     }
                 });
             }
+        }
+
+        /** The file that serves {@code location}: a model's copy without the doors while they are off. */
+        private static Identifier source(Identifier location) {
+            String path = location.getPath();
+            String prefix = "models/block/";
+            if (!path.startsWith(prefix) || !path.endsWith(".json")) {
+                return location;
+            }
+            String name = path.substring(prefix.length(), path.length() - ".json".length());
+            return Identifier.fromNamespaceAndPath(location.getNamespace(), prefix + RemodelledBlocks.modelFile(name) + ".json");
         }
 
         @Override

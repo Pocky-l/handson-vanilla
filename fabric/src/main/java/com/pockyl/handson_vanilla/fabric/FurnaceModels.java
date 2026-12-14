@@ -48,7 +48,7 @@ final class FurnaceModels {
             Map<Identifier, UnbakedModel> models = new HashMap<>();
             for (RemodelledBlocks.Entry entry : entries) {
                 for (String name : entry.models()) {
-                    readModel(FOLDER + "models/block/" + name + ".json")
+                    readModel(FOLDER + "models/block/" + RemodelledBlocks.modelFile(name) + ".json")
                             .ifPresent(model -> models.put(Identifier.withDefaultNamespace("block/" + name), model));
                 }
             }
