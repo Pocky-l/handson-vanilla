@@ -21,6 +21,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.HorseInventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import com.pockyl.diegesis.api.client.MenuAccess;
@@ -53,6 +54,28 @@ final class MountBehavior implements StationBehavior {
     static final String EXTRA = "extra";
     /** The head: its tooltip is what another mod's screen writes about the animal (Icy's Better Horses' speed, jump, bond). */
     static final String INFO = "info";
+    /** Behind the rump, where Icy's Better Horses' hitched cart is: a click opens the cart's menu, as its cart tab does. */
+    static final String CART = "cart";
+    /** A thing carried to a place that takes it, as it will be there; and to one that does not take it yet. */
+    private static final int GHOST = 0x99FFFFFF;
+    private static final int GHOST_LOCKED = 0xA6FF4A3A;
+    /** An empty place of Icy's board while nothing is carried: what goes there, faint; red where it waits for something. */
+    private static final int GHOST_IDLE = 0x80FFFFFF;
+    private static final int GHOST_IDLE_LOCKED = 0x8CFF9C90;
+    /** The scene node whose painter draws the board's lines: at the scene's origin, unturned, so it paints in scene pixels. */
+    private static final String LINES = "gear_lines";
+    /** How far the board's icons float up and down, in the animal's pixels. */
+    private static final float ICON_FLOAT = 0.35F;
+    /** The board's colour for what is on (gold); white is for what may go on, red for what waits for something. */
+    private static final int WORN_RGB = 0xF2C55C;
+    /** The thin ring round an icon: its radius and how high its middle is over the icon's foot, in the icon's pixels. */
+    private static final float DISC_RADIUS = 2.7F;
+    private static final float DISC_MIDDLE = 2.2F;
+    private static final float RING_WIDTH = 0.14F;
+    /** How much larger than the animal's pixels the board's icons are drawn. */
+    private static final float ICON_SCALE = 1.15F;
+    /** Seconds a refused place and what it waits for blink. */
+    private static final float REFUSED_FOR = 0.7F;
     /** Places hung side by side in a row on the flank; more go in a second row above. */
     private static final int HOOKS_PER_ROW = 4;
     /** Seconds a hung thing takes to move along when another is put on or taken off before it. */
@@ -102,10 +125,43 @@ final class MountBehavior implements StationBehavior {
     private List<Integer> hooks;
     private List<Component> info = List.of();
     private int infoIn;
+    /** How many of the added places are Icy's Better Horses' (its {@link IcyHorses.Place}s, first in order), 0 without it. */
+    private int icy;
+    /**
+     * The body as the scene sees it: x across (the camera's side is the larger x on the right), y up, z from the head back. Measured
+     * from Icy's model while it draws the horse, else as the kind's {@link Shape} has it.
+     */
+    private float x0, x1, y0, y1, z0, z1;
+    /** What the places show, see-through, and in which colour (white: it goes there; red: not yet); empty for none. */
+    private final ItemStack[] ghosts = new ItemStack[MountCompat.MAX_EXTRAS];
+    private final int[] ghostColours = new int[MountCompat.MAX_EXTRAS];
+    /** What a locked place of Icy's waits for (its upgraded saddle, armour, the cart unhitched), shown at its icon; empty for none. */
+    private final ItemStack[] badges = new ItemStack[MountCompat.MAX_EXTRAS];
+    /** Icy's board: where each place's icon stands over the back and where on the body its line ends, in the scene. */
+    private final float[][] icons = new float[IcyHorses.Place.values().length][3];
+    private final float[][] anchors = new float[IcyHorses.Place.values().length][3];
+    /** Each place's line colour, 0 for none; the place the carried thing goes to, -1 for none. */
+    private final int[] lineColours = new int[IcyHorses.Place.values().length];
+    private int target = -1;
+    /** Seconds left of the blink after a refusal. */
+    private float refused;
+    /** Icy's bond star over the neck, or null while its screen would show none. */
+    private net.minecraft.resources.ResourceLocation star;
+    private float age;
 
     @Override
     public void onSceneReady(StationView view) {
         view.setInventoryFilter(stack -> usable(view, stack));
+        for (int i = 0; i < MountCompat.MAX_EXTRAS; i++) {
+            int index = i;
+            view.node(EXTRA + "_" + i).ifPresent(node -> node.setPainter((pose, buffers, light) -> {
+                paintRing(index, pose, buffers);
+                paintItem(ghosts[index], ghostColours[index], false, pose, buffers, light);
+                paintBadge(badges[index], pose, buffers, light);
+            }));
+        }
+        view.node(LINES).ifPresent(node -> node.setPainter(this::paintLines));
+        view.node(INFO).ifPresent(node -> node.setPainter(this::paintStar));
     }
 
     @Override
@@ -146,10 +202,156 @@ final class MountBehavior implements StationBehavior {
         place(view, EXTRA + "_zone", body, size, true);
         // The head, for what another mod's screen writes about the animal; enabled in frame while there is something to read.
         place(view, INFO, new float[] {0.0F, shape.backTop() + 1.0F * size, -16.0F * size}, size, true);
+        place(view, CART, body, size, false);
         hooks = null;
         info = List.of();
         infoIn = 0;
         known = false;
+        icy = 0;
+        star = null;
+        refused = 0.0F;
+        java.util.Arrays.fill(ghosts, ItemStack.EMPTY);
+        java.util.Arrays.fill(badges, ItemStack.EMPTY);
+        java.util.Arrays.fill(lineColours, 0);
+        target = -1;
+        bodyFromShape();
+    }
+
+    /** The body's box as the kind's {@link Shape} has it: a horse's body, 10 by 10 by 22 of its pixels, at the animal's size. */
+    private void bodyFromShape() {
+        x0 = 8.0F - shape.flankOut();
+        x1 = 8.0F + shape.flankOut();
+        y1 = shape.backTop();
+        y0 = y1 - 11.0F * size;
+        z0 = 8.0F + shape.flankZ() - 12.1F * size;
+        z1 = 8.0F + shape.flankZ() + 12.1F * size;
+    }
+
+    /** {@code world} as a position in the scene: the inverse of {@link StationView#toWorld}, whose axes are square to each other. */
+    private static Vector3f toScene(StationView view, Vec3 world, Vec3 origin, Vec3 ex, Vec3 ey, Vec3 ez) {
+        Vec3 d = world.subtract(origin);
+        return new Vector3f((float) (d.dot(ex) / ex.lengthSqr()), (float) (d.dot(ey) / ey.lengthSqr()),
+                (float) (d.dot(ez) / ez.lengthSqr()));
+    }
+
+    /** The box around {@code corners} in the scene: {x0, x1, y0, y1, z0, z1}; null for none. */
+    private static float[] sceneBox(StationView view, List<Vec3> corners, Vec3 origin, Vec3 ex, Vec3 ey, Vec3 ez) {
+        if (corners.isEmpty()) {
+            return null;
+        }
+        float[] box = {Float.MAX_VALUE, -Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE};
+        for (Vec3 corner : corners) {
+            Vector3f p = toScene(view, corner, origin, ex, ey, ez);
+            box[0] = Math.min(box[0], p.x());
+            box[1] = Math.max(box[1], p.x());
+            box[2] = Math.min(box[2], p.y());
+            box[3] = Math.max(box[3], p.y());
+            box[4] = Math.min(box[4], p.z());
+            box[5] = Math.max(box[5], p.z());
+        }
+        return box;
+    }
+
+    /**
+     * Icy's Better Horses' places as a board: an icon for each in the open space around the horse, each with a line to where its
+     * thing is on the horse (measured from its model as it draws the horse, else where
+     * a horse of this size has it): the horseshoe at the front hoof, the carpet over the saddle, the Glidewing Harness's canister
+     * and the medkit on the flank, the banner and the chest on the rump. The chest's box where its chest is, the cart behind the
+     * rump, Icy's bond star over the neck.
+     */
+    private void placeIcy(StationView view, AbstractHorse animal) {
+        Vec3 origin = view.toWorld(0.0F, 0.0F, 0.0F);
+        Vec3 ex = view.toWorld(1.0F, 0.0F, 0.0F).subtract(origin);
+        Vec3 ey = view.toWorld(0.0F, 1.0F, 0.0F).subtract(origin);
+        Vec3 ez = view.toWorld(0.0F, 0.0F, 1.0F).subtract(origin);
+        float[] measured = sceneBox(view, IcyHorses.bodyCorners(), origin, ex, ey, ez);
+        if (measured != null) {
+            x0 = measured[0];
+            x1 = measured[1];
+            y0 = measured[2];
+            y1 = measured[3];
+            z0 = measured[4];
+            z1 = measured[5];
+        }
+        float out = right ? 1.0F : -1.0F;
+        float side = right ? x1 : x0;
+        float length = z1 - z0;
+        float height = y1 - y0;
+        float s = size;
+        float[] chest = sceneBox(view, IcyHorses.chestCorners(), origin, ex, ey, ez);
+        float chestZ = chest != null ? (chest[4] + chest[5]) * 0.5F : z0 + 0.8F * length;
+        setAnchor(IcyHorses.Place.CHEST, 8.0F, y1, chestZ);
+        setAnchor(IcyHorses.Place.HOOVES, side - out * 1.5F * s, 0.6F * s, z0 + 0.12F * length);
+        setAnchor(IcyHorses.Place.MEDKIT, side + out * 0.2F, y0 + 0.3F * height, z0 + 0.7F * length);
+        setAnchor(IcyHorses.Place.HARNESS, side + out * 0.2F, y0 + 0.45F * height, z0 + 0.45F * length);
+        setAnchor(IcyHorses.Place.CARPET, (8.0F + side) * 0.5F, y1, z0 + 0.42F * length);
+        setAnchor(IcyHorses.Place.BANNER, 8.0F, y1, z0 + 0.76F * length);
+        // The icons around the horse, each in the open space next to its place, as a gear screen frames them: the horseshoe before
+        // the front hoof, the harness under the belly, the medkit and the chest behind the rump, low and high, the carpet over the
+        // saddle, the banner high over the rump. At a few depths towards the camera, floating a little, turned to the camera.
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Vector3f eye = toScene(view, camera, origin, ex, ey, ez);
+        float[] hoof = anchors[IcyHorses.Place.HOOVES.ordinal()];
+        float[] harness = anchors[IcyHorses.Place.HARNESS.ordinal()];
+        float[] carpet = anchors[IcyHorses.Place.CARPET.ordinal()];
+        float[] banner = anchors[IcyHorses.Place.BANNER.ordinal()];
+        frameIcon(view, animal, IcyHorses.Place.HOOVES, out * 10.0F, hoof[1] + 6.0F * s, hoof[2] - 16.0F * s, eye, 0.0F);
+        frameIcon(view, animal, IcyHorses.Place.HARNESS, out * 12.0F, y0 - 6.0F * s, harness[2] + 2.0F * s, eye, 1.1F);
+        frameIcon(view, animal, IcyHorses.Place.MEDKIT, out * 8.0F, y0 + 0.2F * height, z1 + 15.0F * s, eye, 2.3F);
+        frameIcon(view, animal, IcyHorses.Place.CHEST, out * 6.0F, y1 + 6.0F * s, z1 + 14.0F * s, eye, 3.4F);
+        frameIcon(view, animal, IcyHorses.Place.BANNER, out * 7.0F, y1 + 15.0F * s, banner[2] + 9.0F * s, eye, 4.6F);
+        frameIcon(view, animal, IcyHorses.Place.CARPET, out * 9.0F, y1 + 12.0F * s, carpet[2] - 7.0F * s, eye, 5.7F);
+        // The chest's box, its face on the camera's side where the chest's side is; the cart behind the rump.
+        float chestFace = chest != null ? (right ? chest[1] : chest[0]) : 8.0F + out * 4.5F * s;
+        float chestY = chest != null ? (chest[2] + chest[3]) * 0.5F : y1 + 3.0F * s;
+        float chestSize = chest != null ? Math.max(1.0F, Math.max(chest[3] - chest[2], chest[5] - chest[4]) / 8.0F) : s;
+        // Its chest on the back is its breeds' own; another kind's chest (a donkey's) stays on the flank, where the game has it.
+        if (IcyHorses.isBreed(animal.getType())) {
+            moveTo(view, CHEST, chestFace - out * 1.5F * chestSize, chestY, chestZ, chestSize);
+        }
+        moveTo(view, CART, 8.0F, y0 + 0.5F * height, z1 + 6.0F * s, s);
+        moveTo(view, INFO, 8.0F + out * 1.0F * s, y1 + 14.0F * s, z0 - 10.0F * s, 0.6F * s);
+    }
+
+    /**
+     * Puts the icon of {@code place} at {@code (outward, y, z)}: {@code outward} out from the flank on the camera's side, floating
+     * gently with its own {@code phase}, turned about the vertical to face {@code eye}; a place this horse has none of is left out.
+     */
+    private void frameIcon(StationView view, AbstractHorse animal, IcyHorses.Place place, float outward, float y, float z, Vector3f eye,
+            float phase) {
+        if (place.ordinal() >= icy || IcyHorses.samples(animal, place).isEmpty()) {
+            return;
+        }
+        float[] icon = icons[place.ordinal()];
+        icon[0] = (right ? x1 : x0) + outward * size;
+        icon[1] = y + ICON_FLOAT * size * (float) Math.sin(age * 1.3F + phase);
+        icon[2] = z;
+        moveIcy(view, place, icon[0], icon[1], icon[2], size * ICON_SCALE);
+        // The scene turns it a quarter round to face the -x side, and half round more on the right; from there towards the eye.
+        float dx = eye.x() - icon[0];
+        float dz = eye.z() - icon[2];
+        float turn = (float) Math.toDegrees(right ? Math.atan2(-dz, dx) : Math.atan2(dz, -dx));
+        view.node(EXTRA + "_" + place.ordinal()).ifPresent(node -> node.rotateTo(0.0F, (right ? 180.0F : 0.0F) + turn, 0.0F, 0.0F));
+    }
+
+    private void setAnchor(IcyHorses.Place place, float x, float y, float z) {
+        float[] at = anchors[place.ordinal()];
+        at[0] = x;
+        at[1] = y;
+        at[2] = z;
+    }
+
+    private void moveIcy(StationView view, IcyHorses.Place place, float x, float y, float z, float scale) {
+        moveTo(view, EXTRA + "_" + place.ordinal(), x, y, z, scale);
+    }
+
+    /** Moves node {@code id} to the scene position {@code (x, y, z)} at {@code scale}, at once. */
+    private static void moveTo(StationView view, String id, float x, float y, float z, float scale) {
+        view.node(id).ifPresent(node -> {
+            Vector3fc rest = node.definition().transform().pos();
+            node.moveTo(x - rest.x(), y - rest.y(), z - rest.z(), 0.0F);
+            node.scaleTo(scale, 0.0F);
+        });
     }
 
     /**
@@ -193,6 +395,17 @@ final class MountBehavior implements StationBehavior {
         if (animal == null) {
             return;
         }
+        age += dt;
+        refused = Math.max(0.0F, refused - dt);
+        AbstractContainerMenu menu = view.menu() == null ? null : view.menu().handle();
+        int icyNow = menu == null ? 0 : IcyHorses.places(menu).size();
+        if (icyNow != icy) {
+            icy = icyNow;
+            hooks = null;
+        }
+        if (icy > 0) {
+            placeIcy(view, animal);
+        }
         preview(view, animal);
         boolean saddled = animal.isSaddled();
         // A llama's carpet is its body armour here.
@@ -225,6 +438,9 @@ final class MountBehavior implements StationBehavior {
         if (--infoIn <= 0) {
             infoIn = INFO_EVERY;
             List<Component> read = handle == null ? List.of() : IcyHorses.info(handle, animal);
+            // Its bond star, as its screen shows it beside the horse: gold from 100, silver from 40, bronze below.
+            int bond = read.isEmpty() ? -1 : IcyHorses.bond(animal);
+            star = bond < 0 ? null : bond >= 100 ? IcyHorses.STAR_GOLD : bond >= 40 ? IcyHorses.STAR_SILVER : IcyHorses.STAR_BRONZE;
             if (!read.equals(info)) {
                 info = read;
                 MutableComponent text = Component.empty();
@@ -254,7 +470,8 @@ final class MountBehavior implements StationBehavior {
      */
     private void layOut(StationView view, AbstractContainerMenu handle, List<Integer> added) {
         List<Integer> hung = new ArrayList<>();
-        for (int i = 0; i < added.size(); i++) {
+        // Icy's Better Horses' places stand where its things are on the horse ({@link #placeIcy}); the others hang in a row.
+        for (int i = icy; i < added.size(); i++) {
             if (handle != null && handle.getSlot(added.get(i)).isActive() && handle.getSlot(added.get(i)).hasItem()) {
                 hung.add(i);
             }
@@ -276,14 +493,149 @@ final class MountBehavior implements StationBehavior {
 
     @Override
     public void onEvent(StationView view, SceneEvent event) {
-        if (event instanceof SceneEvent.Click click && CHEST.equals(click.node()) && view.menu() != null) {
-            AbstractHorse animal = animal(view);
-            LocalPlayer player = Minecraft.getInstance().player;
-            if (animal != null && player != null) {
-                StationHands.play(view, SoundEvents.ARMOR_EQUIP_LEATHER.value(), CHEST, 0.5F, 1.2F);
-                view.menu().showScreen(menu -> menu instanceof HorseInventoryMenu horseMenu
-                        ? new HorseInventoryScreen(horseMenu, player.getInventory(), animal, animal.getInventoryColumns()) : null);
+        if (!(event instanceof SceneEvent.Click click) || view.menu() == null) {
+            return;
+        }
+        AbstractHorse animal = animal(view);
+        LocalPlayer player = Minecraft.getInstance().player;
+        AbstractContainerMenu handle = view.menu().handle();
+        if (animal == null || player == null || handle == null) {
+            return;
+        }
+        String node = click.node();
+        if (CHEST.equals(node)) {
+            StationHands.play(view, SoundEvents.ARMOR_EQUIP_LEATHER.value(), CHEST, 0.5F, 1.2F);
+            view.menu().showScreen(menu -> menu instanceof HorseInventoryMenu horseMenu
+                    ? new HorseInventoryScreen(horseMenu, player.getInventory(), animal, animal.getInventoryColumns()) : null);
+        } else if (CART.equals(node)) {
+            if (IcyHorses.openCart(animal)) {
+                StationHands.play(view, SoundEvents.WOODEN_TRAPDOOR_OPEN, CART, 0.5F, 1.0F);
             }
+        } else if (SADDLE.equals(node) && handle.getCarried().isEmpty() && IcyHorses.saddleLocked(handle)) {
+            // Icy's: the saddle stays while a cart is hitched to it; its own words, as its screen says them.
+            refuse(view, SADDLE, "message.icys-better-horses.saddle_cart_attached");
+        } else if (ARMOR.equals(node) && handle.getCarried().isEmpty() && handle.getSlot(1).hasItem()
+                && !handle.getSlot(1).mayPickup(player)) {
+            // Armour that does not come off (Icy's enchanted barding, a curse): the horse shakes it, the armour stays.
+            refuse(view, ARMOR, null);
+        } else if (icy > IcyHorses.Place.HARNESS.ordinal() && (EXTRA + "_" + IcyHorses.Place.HARNESS.ordinal()).equals(node)
+                && handle.getCarried().isEmpty() && IcyHorses.lock(handle, IcyHorses.Place.HARNESS) == IcyHorses.Lock.CART) {
+            refuse(view, node, "message.icys-better-horses.cart_chest_locked");
+        }
+    }
+
+    @Override
+    public boolean onItemClick(StationView view, String node, ItemStack stack, int button, boolean shift) {
+        // A thing for one of Icy's places that waits for something (its upgraded saddle, armour under the banner): refused, and
+        // what it waits for blinks at the place's icon. What goes on now is put on as any place's click.
+        AbstractHorse animal = animal(view);
+        AbstractContainerMenu handle = view.menu() == null ? null : view.menu().handle();
+        if (animal == null || handle == null) {
+            return false;
+        }
+        int icon = iconIndex(node);
+        if (icon >= 0) {
+            // Brought to an icon of the board: on if the place takes it, else refused there.
+            net.minecraft.world.inventory.Slot slot = handle.getSlot(added(view).get(icon));
+            if (slot.isActive() && slot.mayPlace(stack)) {
+                return false;
+            }
+            IcyHorses.Place place = IcyHorses.Place.values()[icon];
+            refuse(view, node, IcyHorses.belongs(animal, place, stack) ? refusal(IcyHorses.lock(handle, place)) : null);
+            return true;
+        }
+        if (!(EXTRA + "_zone").equals(node) || fitsSlot(handle, 0, stack)
+                || fitsSlot(handle, 1, stack)) {
+            return false;
+        }
+        List<Integer> added = added(view);
+        // The first place that takes it now: the zone's own choice would be the first empty place, whether it takes it or not.
+        for (int menuSlot : added) {
+            net.minecraft.world.inventory.Slot slot = handle.getSlot(menuSlot);
+            if (slot.isActive() && !slot.hasItem() && slot.mayPlace(stack)) {
+                view.menu().click(menuSlot, 0, net.minecraft.world.inventory.ClickType.PICKUP);
+                return true;
+            }
+        }
+        if (icy == 0) {
+            return false;
+        }
+        String waiting = null;
+        IcyHorses.Lock lock = IcyHorses.Lock.NONE;
+        for (int i = 0; i < Math.min(icy, added.size()); i++) {
+            net.minecraft.world.inventory.Slot slot = handle.getSlot(added.get(i));
+            IcyHorses.Place place = IcyHorses.Place.values()[i];
+            if (slot.hasItem() || !IcyHorses.belongs(animal, place, stack)) {
+                continue;
+            }
+            if (slot.isActive() && slot.mayPlace(stack)) {
+                return false;
+            }
+            waiting = EXTRA + "_" + i;
+            lock = IcyHorses.lock(handle, place);
+        }
+        if (waiting == null) {
+            return false;
+        }
+        refuse(view, waiting, refusal(lock));
+        return true;
+    }
+
+    /** Which of Icy's places node {@code node} is the icon of; -1 for none. */
+    private int iconIndex(String node) {
+        if (!node.startsWith(EXTRA + "_") || node.equals(EXTRA + "_zone")) {
+            return -1;
+        }
+        try {
+            int index = Integer.parseInt(node.substring(EXTRA.length() + 1));
+            return index < icy ? index : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** Icy's own message for a place that waits for something; none for its upgraded saddle, whose icon shows it. */
+    private static String refusal(IcyHorses.Lock lock) {
+        return lock == IcyHorses.Lock.ARMOUR ? "message.icys-better-horses.banner_needs_armor"
+                : lock == IcyHorses.Lock.CART ? "message.icys-better-horses.cart_chest_locked" : null;
+    }
+
+    @Override
+    public boolean onKey(StationView view, int keyCode, int scanCode, int modifiers) {
+        AbstractHorse animal = animal(view);
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (animal == null || player == null || view.menu() == null || icy == 0) {
+            return false;
+        }
+        if (IcyHorses.cartKey(keyCode, scanCode)) {
+            // Icy's cart key: the hitched cart's menu, as its cart tab opens it.
+            return IcyHorses.openCart(animal);
+        }
+        if (IcyHorses.riderKey(keyCode, scanCode)) {
+            // Icy's key for the rider's own inventory: the horse's inventory closes and the player's opens, as from its screen;
+            // the same key there comes back to the horse, at the station.
+            view.menu().showScreen(menu -> menu instanceof HorseInventoryMenu horseMenu
+                    ? new HorseInventoryScreen(horseMenu, player.getInventory(), animal) : null);
+            player.closeContainer();
+            Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(player));
+            Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                    SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * A place refuses: it shakes, the horse snorts, what it waits for blinks; with Icy's own words for it where its screen has
+     * some ({@code message}, as it sends them).
+     */
+    private void refuse(StationView view, String node, String message) {
+        refused = REFUSED_FOR;
+        view.node(node).ifPresent(shaken -> shaken.shake(0.6F, 0.35F));
+        StationHands.play(view, SoundEvents.HORSE_BREATHE, node, 0.8F, 0.8F);
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (message != null && player != null) {
+            player.sendSystemMessage(Component.translatable(message));
         }
     }
 
@@ -335,19 +687,263 @@ final class MountBehavior implements StationBehavior {
         List<Integer> added = handle == null ? List.of() : added(view);
         boolean worn = handle != null && !carried.isEmpty() && (fitsSlot(handle, 0, carried) || fitsSlot(handle, 1, carried));
         boolean tiesOn = false;
+        target = -1;
         for (int i = 0; i < MountCompat.MAX_EXTRAS; i++) {
             net.minecraft.world.inventory.Slot slot = i < added.size() ? handle.getSlot(added.get(i)) : null;
             boolean active = slot != null && slot.isActive();
             boolean hung = active && slot.hasItem();
             boolean takes = hung && (carried.isEmpty() || slot.mayPlace(carried));
+            boolean visible = hung;
+            ghosts[i] = ItemStack.EMPTY;
+            badges[i] = ItemStack.EMPTY;
+            if (i < icy) {
+                // Icy's places are a board over the back: every place this horse has shows its icon, what it holds as it is,
+                // an empty one what goes there see-through (red while it waits for something, which shows small beside it).
+                IcyHorses.Place place = IcyHorses.Place.values()[i];
+                List<ItemStack> samples = IcyHorses.samples(animal, place);
+                IcyHorses.Lock lock = IcyHorses.lock(handle, place);
+                boolean locked = lock != IcyHorses.Lock.NONE;
+                boolean goes = !worn && !carried.isEmpty() && slot != null && !slot.hasItem()
+                        && IcyHorses.belongs(animal, place, carried);
+                visible = !samples.isEmpty();
+                if (visible && hung && place == IcyHorses.Place.CARPET) {
+                    // The game draws a carpet in its place edge-on; its face is drawn over it, so the icon shows what it is.
+                    ghosts[i] = slot.getItem().copyWithCount(1);
+                    ghostColours[i] = 0xFFFFFFFF;
+                } else if (visible && !hung && slot != null && !slot.hasItem()) {
+                    ghosts[i] = goes ? carried.copyWithCount(1)
+                            : samples.get((int) (age / 1.5F) % samples.size());
+                    ghostColours[i] = goes ? (locked ? GHOST_LOCKED : GHOST) : (locked ? GHOST_IDLE_LOCKED : GHOST_IDLE);
+                }
+                if (visible && locked && (goes || refused > 0.0F)) {
+                    badges[i] = lock == IcyHorses.Lock.UPGRADED_SADDLE ? IcyHorses.upgradedSaddle()
+                            : lock == IcyHorses.Lock.ARMOUR ? new ItemStack(net.minecraft.world.item.Items.IRON_HORSE_ARMOR)
+                            : IcyHorses.cartItem();
+                }
+                if (goes) {
+                    target = i;
+                    tiesOn = true;
+                }
+                // The chest's storage opens from its box; its icon only shows it is there.
+                takes &= place != IcyHorses.Place.CHEST;
+                lineColours[place.ordinal()] = !visible ? 0 : lineColour(hung, locked, goes, carried.isEmpty());
+                // Over an empty icon: what goes there, or what it waits for, in the words of Icy's own items and messages.
+                boolean empty = visible && !hung;
+                ItemStack tip = !empty ? ItemStack.EMPTY : lock == IcyHorses.Lock.UPGRADED_SADDLE ? badges[i] : samples.get(0);
+                String refusal = refusal(lock);
+                Component text = empty && refusal != null ? Component.translatable(refusal) : null;
+                view.node(EXTRA + "_" + i).ifPresent(node -> {
+                    node.setTooltipItem(text == null ? tip : ItemStack.EMPTY);
+                    node.setTooltip(text);
+                });
+                takes |= empty;
+            }
+            boolean seen = visible;
+            boolean enabled = takes;
             view.node(EXTRA + "_" + i).ifPresent(node -> {
-                node.setVisible(hung);
-                node.setEnabled(takes);
+                node.setVisible(seen);
+                node.setEnabled(enabled);
             });
             tiesOn |= active && !carried.isEmpty() && !slot.hasItem() && slot.mayPlace(carried);
         }
+        if (icy > IcyHorses.Place.CARPET.ordinal() && handle != null) {
+            // Icy's carpet covers the saddle: a click on the back takes the carpet first.
+            boolean carpet = handle.getSlot(added.get(IcyHorses.Place.CARPET.ordinal())).isActive()
+                    && handle.getSlot(added.get(IcyHorses.Place.CARPET.ordinal())).hasItem();
+            if (carpet && carried.isEmpty()) {
+                view.node(SADDLE).ifPresent(node -> node.setEnabled(false));
+            }
+        }
+        boolean cart = icy > 0 && IcyHorses.hasCart(animal) && carried.isEmpty();
+        view.node(CART).ifPresent(node -> node.setEnabled(cart));
         boolean zone = tiesOn && !worn;
         view.node(EXTRA + "_zone").ifPresent(node -> node.setEnabled(zone));
+    }
+
+    /**
+     * A board line's colour: white to what is on, faint white to an empty place, red to one that waits for something; while
+     * something is carried, bright to where it goes and faint to the rest.
+     */
+    private static int lineColour(boolean hung, boolean locked, boolean goes, boolean handFree) {
+        int rgb = hung ? WORN_RGB : locked ? 0xFF4A3A : 0xFFFFFF;
+        int alpha = goes ? 0xE6 : !handFree ? 0x33 : hung ? 0xB3 : locked ? 0x80 : 0x66;
+        return alpha << 24 | rgb;
+    }
+
+    /** The colour of what a locked place waits for: a slow breath, a quick blink right after a refusal. */
+    private int needColour() {
+        float wave = refused > 0.0F ? 0.5F + 0.5F * (float) Math.abs(Math.sin(refused / REFUSED_FOR * Math.PI * 2.0))
+                : 0.5F + 0.2F * (float) Math.sin(age * 3.0F);
+        return Math.round(255.0F * Math.min(1.0F, wave * 1.25F)) << 24 | 0xFFFFFF;
+    }
+
+    /**
+     * Draws {@code stack} see-through at a node, tinted {@code argb}: standing and turned to the camera as a hung thing is, or,
+     * {@code hovering}, over the node and turning slowly, as a thing that is still to come.
+     */
+    private void paintItem(ItemStack stack, int argb, boolean hovering, com.mojang.blaze3d.vertex.PoseStack pose,
+            net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        if (stack == null || stack.isEmpty()) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        pose.pushPose();
+        if (hovering) {
+            pose.translate(0.0F, 6.0F + 0.4F * (float) Math.sin(age * 2.2F), 0.0F);
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(age * 40.0F));
+            pose.scale(6.0F, 6.0F, 6.0F);
+        } else {
+            boolean block = stack.getItem() instanceof net.minecraft.world.item.BlockItem;
+            if (block && ((net.minecraft.world.item.BlockItem) stack.getItem()).getBlock()
+                    instanceof net.minecraft.world.level.block.CarpetBlock) {
+                // Flat: stood on its edge, its face to the camera, in the middle of the icon.
+                pose.translate(0.0F, DISC_MIDDLE, 0.0F);
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90.0F));
+            } else {
+                pose.translate(0.0F, block ? 1.25F : 2.5F, 0.0F);
+            }
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
+            pose.scale(5.0F, 5.0F, 5.0F);
+        }
+        minecraft.getItemRenderer().renderStatic(stack, net.minecraft.world.item.ItemDisplayContext.FIXED, light,
+                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose,
+                com.pockyl.diegesis.api.client.DiegesisClient.tinted(buffers, argb), minecraft.level, 0);
+        pose.popPose();
+    }
+
+    /**
+     * What a locked place of Icy's waits for, small at the lower edge of its icon's ring while the hand brings it something,
+     * blinking right after a refusal.
+     */
+    private void paintBadge(ItemStack stack, com.mojang.blaze3d.vertex.PoseStack pose,
+            net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        if (stack == null || stack.isEmpty()) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        pose.pushPose();
+        pose.translate(2.2F, DISC_MIDDLE - 2.0F, -0.6F);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
+        pose.scale(2.4F, 2.4F, 2.4F);
+        minecraft.getItemRenderer().renderStatic(stack, net.minecraft.world.item.ItemDisplayContext.FIXED, light,
+                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose,
+                com.pockyl.diegesis.api.client.DiegesisClient.tinted(buffers, needColour()), minecraft.level, 0);
+        pose.popPose();
+    }
+
+    /**
+     * The thin ring round an icon of the board, in the place's colour (gold: on, white: may go on, red: waits for something),
+     * brighter and breathing while the carried thing goes there.
+     */
+    private void paintRing(int index, com.mojang.blaze3d.vertex.PoseStack pose,
+            net.minecraft.client.renderer.MultiBufferSource buffers) {
+        if (index >= icy || lineColours[index] == 0) {
+            return;
+        }
+        com.mojang.blaze3d.vertex.VertexConsumer quads = buffers.getBuffer(net.minecraft.client.renderer.RenderType.debugQuads());
+        org.joml.Matrix4f matrix = pose.last().pose();
+        int ring = lineColours[index];
+        float pulse = index == target ? 0.2F * (float) Math.sin(age * 6.0F) : 0.0F;
+        float outer = DISC_RADIUS + RING_WIDTH + pulse;
+        // Just behind the icon: the scene turns the node's -z to the camera.
+        float back = 0.9F;
+        int segments = 24;
+        for (int k = 0; k < segments; k++) {
+            float a0 = (float) (Math.PI * 2.0 * k / segments);
+            float a1 = (float) (Math.PI * 2.0 * (k + 1) / segments);
+            float c0 = (float) Math.cos(a0);
+            float s0 = (float) Math.sin(a0);
+            float c1 = (float) Math.cos(a1);
+            float s1 = (float) Math.sin(a1);
+            float y = DISC_MIDDLE;
+            quad(quads, matrix, ring, DISC_RADIUS * c0, y + DISC_RADIUS * s0, back - 0.01F, outer * c0, y + outer * s0, back - 0.01F,
+                    outer * c1, y + outer * s1, back - 0.01F, DISC_RADIUS * c1, y + DISC_RADIUS * s1, back - 0.01F);
+        }
+    }
+
+    /**
+     * The board's lines, in scene pixels: from each icon down to where its thing is on the horse, a dot where it ends; and the
+     * carried thing see-through where it goes on the body.
+     */
+    private void paintLines(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers,
+            int light) {
+        if (icy == 0) {
+            return;
+        }
+        com.mojang.blaze3d.vertex.VertexConsumer quads = buffers.getBuffer(net.minecraft.client.renderer.RenderType.debugQuads());
+        org.joml.Matrix4f matrix = pose.last().pose();
+        float half = 0.06F * size;
+        float dot = 0.4F * size;
+        float out = right ? 0.25F : -0.25F;
+        for (IcyHorses.Place place : IcyHorses.Place.values()) {
+            int colour = lineColours[place.ordinal()];
+            if (place.ordinal() >= icy || colour == 0) {
+                continue;
+            }
+            float[] icon = icons[place.ordinal()];
+            float[] to = anchors[place.ordinal()];
+            // From the rim of the icon's disc to the place on the body.
+            float cy = icon[1] + DISC_MIDDLE * size * ICON_SCALE;
+            float dy = to[1] - cy;
+            float dz = to[2] - icon[2];
+            float length = (float) Math.sqrt(dy * dy + dz * dz);
+            float rim = (DISC_RADIUS + RING_WIDTH + 0.3F) * size * ICON_SCALE;
+            if (length < rim + 0.5F) {
+                continue;
+            }
+            float fy = cy + dy / length * rim;
+            float fz = icon[2] + dz / length * rim;
+            // A ribbon across the line of sight, in the plane of the flank the camera looks at.
+            float py = -dz / length * half;
+            float pz = dy / length * half;
+            quad(quads, matrix, colour, icon[0], fy + py, fz + pz, icon[0], fy - py, fz - pz,
+                    to[0] + out, to[1] - py, to[2] - pz, to[0] + out, to[1] + py, to[2] + pz);
+            // A diamond where it ends, larger while the carried thing goes there.
+            float d = place.ordinal() == target ? dot * (1.4F + 0.25F * (float) Math.sin(age * 6.0F)) : dot;
+            float x = to[0] + out * 1.2F;
+            quad(quads, matrix, colour | 0xFF000000, x, to[1] - d, to[2], x, to[1], to[2] + d, x, to[1] + d, to[2], x, to[1],
+                    to[2] - d);
+        }
+        if (target >= 0 && target < icy && !ghosts[target].isEmpty()) {
+            float[] to = anchors[target];
+            pose.pushPose();
+            pose.translate(to[0], to[1], to[2]);
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(right ? 270.0F : 90.0F));
+            pose.scale(size, size, size);
+            paintItem(ghosts[target], ghostColours[target], false, pose, buffers, light);
+            pose.popPose();
+        }
+    }
+
+    private static void quad(com.mojang.blaze3d.vertex.VertexConsumer quads, org.joml.Matrix4f matrix, int argb, float... corners) {
+        int a = argb >>> 24;
+        int r = argb >> 16 & 0xFF;
+        int g = argb >> 8 & 0xFF;
+        int b = argb & 0xFF;
+        for (int i = 0; i < 12; i += 3) {
+            quads.vertex(matrix, corners[i], corners[i + 1], corners[i + 2]).color(r, g, b, a).endVertex();
+        }
+    }
+
+    /** Icy's bond star, standing over the neck facing the camera's side, breathing a little as its screen's does. */
+    private void paintStar(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers,
+            int light) {
+        if (star == null) {
+            return;
+        }
+        float half = 3.0F * (1.0F + 0.04F * (float) Math.sin(age * 2.0F));
+        com.mojang.blaze3d.vertex.VertexConsumer quad = buffers.getBuffer(
+                net.minecraft.client.renderer.RenderType.entityCutoutNoCull(star));
+        org.joml.Matrix4f matrix = pose.last().pose();
+        org.joml.Matrix3f normal = pose.last().normal();
+        float bob = 0.3F * (float) Math.sin(age * 1.6F);
+        float[][] corners = {{-half, -half, 0.0F, 1.0F}, {half, -half, 1.0F, 1.0F}, {half, half, 1.0F, 0.0F}, {-half, half, 0.0F, 0.0F}};
+        for (float[] c : corners) {
+            quad.vertex(matrix, 0.0F, c[1] + bob, right ? -c[0] : c[0]).color(255, 255, 255, 255).uv(c[2], c[3])
+                    .overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                    .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(normal, right ? 1.0F : -1.0F, 0.0F, 0.0F)
+                    .endVertex();
+        }
     }
 
     /** Whether the menu's slot {@code slot} is in use and takes {@code stack}. */
@@ -389,7 +985,23 @@ final class MountBehavior implements StationBehavior {
     private static boolean usable(StationView view, ItemStack stack) {
         MenuAccess menu = view.menu();
         AbstractContainerMenu handle = menu == null ? null : menu.handle();
-        return !stack.isEmpty() && handle != null && fits(handle, stack);
+        if (stack.isEmpty() || handle == null) {
+            return false;
+        }
+        if (fits(handle, stack)) {
+            return true;
+        }
+        // Icy's gear and banner even while their places wait (its upgraded saddle, armour): carried to the horse, they show where
+        // they go and what they wait for.
+        AbstractHorse animal = animal(view);
+        if (animal != null && !IcyHorses.places(handle).isEmpty()) {
+            for (IcyHorses.Place place : IcyHorses.Place.values()) {
+                if (IcyHorses.belongs(animal, place, stack)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
