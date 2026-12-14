@@ -78,6 +78,11 @@ public final class FabricGameTests {
     }
 
     @GameTest
+    public void doorlessFurnaceModels(GameTestHelper helper) {
+        FurnaceTests.doorlessFurnaceModels(helper);
+    }
+
+    @GameTest
     public void smokerShiftClicksRoute(GameTestHelper helper) {
         FurnaceTests.smokerShiftClicksRoute(helper);
     }
