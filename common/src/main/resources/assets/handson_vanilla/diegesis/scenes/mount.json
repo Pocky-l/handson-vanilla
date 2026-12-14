@@ -195,6 +195,20 @@
       "collider": {"from": [-6.5, -6, -13], "to": [6.5, 9, 13]}
     },
     {
+      "id": "saddle_icon",
+      "pos": [2.5, 13, 1],
+      "rotation": [0, 90, 0],
+      "slot": {"slot": "saddle[0]", "display": "upright", "size": 5, "counts": "never", "highlight": false},
+      "collider": {"from": [-2.2, -0.4, -1], "to": [2.2, 4.6, 1]}
+    },
+    {
+      "id": "armor_icon",
+      "pos": [2.5, 13, 4.5],
+      "rotation": [0, 90, 0],
+      "slot": {"slot": "armor[0]", "display": "upright", "size": 5, "counts": "never", "highlight": false},
+      "collider": {"from": [-2.2, -0.4, -1], "to": [2.2, 4.6, 1]}
+    },
+    {
       "id": "gear_lines",
       "pos": [0, 0, 0]
     },
