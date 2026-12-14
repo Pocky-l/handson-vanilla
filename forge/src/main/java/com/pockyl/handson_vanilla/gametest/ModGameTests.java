@@ -68,6 +68,11 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void doorlessFurnaceModels(GameTestHelper helper) {
+        FurnaceTests.doorlessFurnaceModels(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void everyChoosingStationHasItsPlaces(GameTestHelper helper) {
         ChoiceTests.everyChoosingStationHasItsPlaces(helper);
     }

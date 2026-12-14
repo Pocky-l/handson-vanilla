@@ -56,7 +56,7 @@ final class FurnaceModels {
             for (RemodelledBlocks.Entry entry : entries) {
                 for (String name : entry.models()) {
                     ResourceLocation id = new ResourceLocation(ResourceLocation.DEFAULT_NAMESPACE, "block/" + name);
-                    readModel(FOLDER + "models/block/" + name + ".json").ifPresent(model -> {
+                    readModel(FOLDER + "models/block/" + RemodelledBlocks.modelFile(name) + ".json").ifPresent(model -> {
                         model.name = id.toString();
                         models.put(id, model);
                     });
