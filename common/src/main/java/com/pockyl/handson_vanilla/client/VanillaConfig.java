@@ -24,6 +24,8 @@ public final class VanillaConfig {
             "furnace: the furnace is worked at with your hands. Off, it opens its vanilla screen.",
             "smoker: the smoker is worked at with your hands. Off, it opens its vanilla screen.",
             "blast_furnace: the blast furnace is worked at with your hands. Off, it opens its vanilla screen.",
+            "furnace_doors: the furnace's grille doors, the smoker's door and the blast furnace's hatch. Off, their mouths stay",
+            "  open, in the world and at the station, and nothing swings (for resource packs that draw their own fronts).",
             "stonecutter: the stonecutter is worked at with your hands. Off, it opens its vanilla screen.",
             "smithing_table: the smithing table is worked at with your hands. Off, it opens its vanilla screen.",
             "grindstone: the grindstone is worked at with your hands. Off, it opens its vanilla screen.",
@@ -48,6 +50,7 @@ public final class VanillaConfig {
     private static boolean furnace = true;
     private static boolean smoker = true;
     private static boolean blastFurnace = true;
+    private static boolean furnaceDoors = true;
     private static boolean stonecutter = true;
     private static boolean smithingTable = true;
     private static boolean grindstone = true;
@@ -81,6 +84,7 @@ public final class VanillaConfig {
         furnace = Boolean.parseBoolean(values.getProperty("furnace", Boolean.toString(furnace)).trim());
         smoker = Boolean.parseBoolean(values.getProperty("smoker", Boolean.toString(smoker)).trim());
         blastFurnace = Boolean.parseBoolean(values.getProperty("blast_furnace", Boolean.toString(blastFurnace)).trim());
+        furnaceDoors = Boolean.parseBoolean(values.getProperty("furnace_doors", Boolean.toString(furnaceDoors)).trim());
         stonecutter = Boolean.parseBoolean(values.getProperty("stonecutter", Boolean.toString(stonecutter)).trim());
         smithingTable = Boolean.parseBoolean(values.getProperty("smithing_table", Boolean.toString(smithingTable)).trim());
         grindstone = Boolean.parseBoolean(values.getProperty("grindstone", Boolean.toString(grindstone)).trim());
@@ -117,6 +121,7 @@ public final class VanillaConfig {
             writer.write("furnace=" + furnace + "\n");
             writer.write("smoker=" + smoker + "\n");
             writer.write("blast_furnace=" + blastFurnace + "\n");
+            writer.write("furnace_doors=" + furnaceDoors + "\n");
             writer.write("stonecutter=" + stonecutter + "\n");
             writer.write("smithing_table=" + smithingTable + "\n");
             writer.write("grindstone=" + grindstone + "\n");
@@ -141,6 +146,11 @@ public final class VanillaConfig {
 
     public static boolean furnace() {
         return furnace;
+    }
+
+    /** Whether the furnace, smoker and blast furnace have their doors, in the world model and at the station. */
+    public static boolean furnaceDoors() {
+        return furnaceDoors;
     }
 
     public static boolean smoker() {

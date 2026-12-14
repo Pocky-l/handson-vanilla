@@ -75,6 +75,11 @@ public final class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void doorlessFurnaceModels(GameTestHelper helper) {
+        FurnaceTests.doorlessFurnaceModels(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void everyChoosingStationHasItsPlaces(GameTestHelper helper) {
         ChoiceTests.everyChoosingStationHasItsPlaces(helper);
     }

@@ -14,6 +14,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import com.pockyl.handson_vanilla.client.FurnaceKind;
 
 /**
@@ -42,6 +45,48 @@ public final class FurnaceTests {
         helper.assertTrue(FurnaceKind.SMOKER.block() == Blocks.SMOKER, "the smoker station is on the smoker");
         helper.assertTrue(FurnaceKind.BLAST_FURNACE.block() == Blocks.BLAST_FURNACE, "the blast furnace station on the blast furnace");
         helper.succeed();
+    }
+
+    /**
+     * {@code furnace_doors=false} (GitHub #15, CurseForge #100120259): each furnace's world model has a copy without the
+     * station's door leaves, its lit model one over it, and the built-in pack points at both; the copy keeps everything else.
+     */
+    public static void doorlessFurnaceModels(GameTestHelper helper) {
+        for (FurnaceKind kind : FurnaceKind.values()) {
+            JsonObject full = json(helper, "assets/handson_vanilla/models/diegesis/" + kind.id() + ".json");
+            JsonObject open = json(helper, "assets/handson_vanilla/models/diegesis/" + kind.id() + "_doorless.json");
+            java.util.List<String> fullNames = names(full);
+            java.util.List<String> openNames = names(open);
+            for (String door : kind.doorNodes()) {
+                helper.assertTrue(fullNames.contains(door), kind.id() + " has its door " + door);
+                helper.assertFalse(openNames.contains(door), kind.id() + " without doors has no " + door);
+            }
+            helper.assertTrue(openNames.size() == fullNames.size() - kind.doorNodes().size(), kind.id() + " keeps the rest");
+            helper.assertTrue(json(helper, "assets/handson_vanilla/models/diegesis/" + kind.id() + "_on_doorless.json").get("parent")
+                    .getAsString().equals("handson_vanilla:diegesis/" + kind.id() + "_doorless"), kind.id() + " lit, without doors");
+            for (String name : java.util.List.of(kind.id(), kind.id() + "_on")) {
+                helper.assertTrue(json(helper, "furnace_pack/assets/minecraft/models/block/" + name + "_doorless.json").get("parent")
+                        .getAsString().equals("handson_vanilla:diegesis/" + name + "_doorless"), "the pack serves " + name + " without doors");
+            }
+        }
+        helper.succeed();
+    }
+
+    private static JsonObject json(GameTestHelper helper, String file) {
+        try (java.io.InputStream in = FurnaceTests.class.getClassLoader().getResourceAsStream(file)) {
+            if (in == null) {
+                throw new net.minecraft.gametest.framework.GameTestAssertException(file + " is missing");
+            }
+            return JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException(file + ": " + e);
+        }
+    }
+
+    private static java.util.List<String> names(JsonObject model) {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        model.getAsJsonArray("elements").forEach(element -> names.add(element.getAsJsonObject().get("name").getAsString()));
+        return names;
     }
 
     /** At the smoker: food to the input, coal to the fuel, raw iron stays out of both. */
