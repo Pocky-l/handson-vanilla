@@ -146,8 +146,9 @@ public final class MountCompat {
     }
 
     /**
-     * The places other mods add to {@code menu} that the station shows, in menu order ({@link MenuBinding#addedMountSlots}),
-     * without Icy's storage grid, which the game's screen shows with the chest.
+     * The places other mods add to {@code menu} that the station shows ({@link MenuBinding#addedMountSlots}): Icy's Better
+     * Horses' first, always all of them in its order (each has its own spot on the horse, {@link IcyHorses.Place}), then the
+     * others in menu order; without Icy's storage grid, which the game's screen shows with the chest.
      */
     public static List<Integer> places(AbstractContainerMenu menu) {
         List<Integer> added = MenuBinding.addedMountSlots(menu);
@@ -155,7 +156,14 @@ public final class MountCompat {
         if (!storage.isEmpty()) {
             added.removeIf(storage::contains);
         }
-        return added;
+        List<Integer> icy = IcyHorses.places(menu);
+        if (icy.isEmpty()) {
+            return added;
+        }
+        List<Integer> places = new ArrayList<>(icy);
+        added.removeIf(icy::contains);
+        places.addAll(added);
+        return places;
     }
 
     private static String describe(Slot slot) {
