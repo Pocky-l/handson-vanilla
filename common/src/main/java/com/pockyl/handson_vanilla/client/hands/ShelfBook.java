@@ -30,17 +30,20 @@ final class ShelfBook implements MotionThing {
 
     private final int slot;
     private final boolean glint;
+    /** The shelf's own books' texture; vanilla's (a pack's) when null. */
+    private final TextureAtlasSprite books;
 
-    ShelfBook(int slot, boolean glint) {
+    ShelfBook(int slot, boolean glint, TextureAtlasSprite books) {
         this.slot = slot;
         this.glint = glint;
+        this.books = books;
     }
 
     @Override
     public void draw(PoseStack pose, SceneBuffers buffers, View view) {
         VertexConsumer to = buffers.getBuffer(glint ? Sheets.cutoutBlockItemGlintSheet() : RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS));
         var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
-        TextureAtlasSprite shelf = atlas.getSprite(SHELF);
+        TextureAtlasSprite shelf = books != null ? books : atlas.getSprite(SHELF);
         TextureAtlasSprite paper = atlas.getSprite(PAPER);
         float w = ShelfMath.width() / 2.0F;
         float h = (ShelfMath.bottom(slot) - ShelfMath.top(slot)) / 2.0F;

@@ -38,7 +38,6 @@ import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DaylightDetectorBlock;
 import net.minecraft.world.level.block.DispenserBlock;
-import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.EndPortalFrameBlock;
 import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -55,7 +54,6 @@ import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
-import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -202,7 +200,7 @@ public final class BlockHands {
     // ------------------------------------------------------------------------------------------------ doors, switches
 
     private static void doors() {
-        WorldHooks.onPlayerChange((before, now) -> isDoor(before.getBlock()) && turned(before, now, BlockStateProperties.OPEN),
+        WorldHooks.onPlayerChange((before, now) -> HandBlocks.DOOR.is(before) && turned(before, now, BlockStateProperties.OPEN),
                 (player, hand, pos, before, now) -> {
                     if (again(player, pos)) {
                         return;
@@ -245,9 +243,6 @@ public final class BlockHands {
         return 1.0F + 0.4F * (float) Math.min(pace / SPRINT, 1.0);
     }
 
-    private static boolean isDoor(Block block) {
-        return block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock;
-    }
 
     private static void switches() {
         // The client hears of a lever's turn from the server only: the hand sets off at the click.
@@ -343,7 +338,7 @@ public final class BlockHands {
     // ------------------------------------------------------------------------------------------------ things put in
 
     private static void composter() {
-        onClick(state -> state.getBlock() instanceof ComposterBlock, (player, hand, hit, state) -> {
+        onClick(HandBlocks.COMPOSTER::is, (player, hand, hit, state) -> {
             int level = state.getValue(ComposterBlock.LEVEL);
             ItemStack stack = player.getItemInHand(hand);
             boolean take = level == ComposterBlock.READY;
@@ -353,7 +348,7 @@ public final class BlockHands {
             }
         });
         // By itself it goes from full to ready.
-        WorldHooks.onPlayerChange((before, now) -> before.getBlock() instanceof ComposterBlock && now.is(before.getBlock())
+        WorldHooks.onPlayerChange((before, now) -> HandBlocks.COMPOSTER.is(before) && now.is(before.getBlock())
                 && now.getValue(ComposterBlock.LEVEL) != ComposterBlock.READY
                 && now.getValue(ComposterBlock.LEVEL).intValue() != before.getValue(ComposterBlock.LEVEL), (player, hand, pos, before, now) -> {
             if (!answers(player, pos)) {
@@ -379,13 +374,13 @@ public final class BlockHands {
     }
 
     private static void jukebox() {
-        onClick(state -> state.getBlock() instanceof JukeboxBlock, (player, hand, hit, state) -> {
+        onClick(HandBlocks.JUKEBOX::is, (player, hand, hit, state) -> {
             boolean full = state.getValue(JukeboxBlock.HAS_RECORD);
             if ((full || isDisc(player.getItemInHand(hand))) && disc(player, hand, hit.getBlockPos(), state, !full)) {
                 clicked(hit.getBlockPos());
             }
         });
-        WorldHooks.onPlayerChange((before, now) -> before.getBlock() instanceof JukeboxBlock && turned(before, now, JukeboxBlock.HAS_RECORD),
+        WorldHooks.onPlayerChange((before, now) -> HandBlocks.JUKEBOX.is(before) && turned(before, now, JukeboxBlock.HAS_RECORD),
                 (player, hand, pos, before, now) -> {
                     if (!answers(player, pos)) {
                         disc(player, hand, pos, before, now.getValue(JukeboxBlock.HAS_RECORD));
@@ -659,7 +654,7 @@ public final class BlockHands {
     private static void beehives() {
         // Heard at the player, before the change.
         WorldHooks.holdSounds(() -> MotionConfig.isOn(Kind.BEEHIVES), SoundEvents.BEEHIVE_SHEAR, SoundEvents.BOTTLE_FILL);
-        WorldHooks.onPlayerChange((before, now) -> before.getBlock() instanceof BeehiveBlock && now.is(before.getBlock())
+        WorldHooks.onPlayerChange((before, now) -> HandBlocks.BEEHIVE.is(before) && now.is(before.getBlock())
                 && now.getValue(BeehiveBlock.HONEY_LEVEL) < before.getValue(BeehiveBlock.HONEY_LEVEL), (player, hand, pos, before, now) -> {
             ItemStack stack = player.getItemInHand(hand);
             boolean sheared = stack.is(Items.SHEARS);

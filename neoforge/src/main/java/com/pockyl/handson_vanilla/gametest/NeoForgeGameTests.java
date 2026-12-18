@@ -64,7 +64,8 @@ public final class NeoForgeGameTests {
             new Test("loom_weaves_and_lays_back", LoomTests::loomWeavesAndLaysBack),
             new Test("cartography_copies_locks_and_zooms", CartographyTests::cartographyCopiesLocksAndZooms),
             new Test("mount_menu_layouts", MountTests::mountMenuLayouts),
-            new Test("station_blocks_by_class_tag_and_list", StationBlockTests::stationBlocksByClassTagAndList));
+            new Test("station_blocks_by_class_tag_and_list", StationBlockTests::stationBlocksByClassTagAndList),
+            new Test("hand_blocks_by_class_tag_and_state", HandBlockTests::handBlocksByClassTagAndState));
 
     private NeoForgeGameTests() {
     }
