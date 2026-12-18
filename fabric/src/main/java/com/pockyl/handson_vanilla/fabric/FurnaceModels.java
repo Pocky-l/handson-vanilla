@@ -2,11 +2,15 @@ package com.pockyl.handson_vanilla.fabric;
 
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.block.model.BlockModelDefinition;
 import net.minecraft.client.renderer.block.model.MultiVariant;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.resources.ResourceLocation;
@@ -15,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 
 import com.pockyl.handson_vanilla.HandsOnVanilla;
+import com.pockyl.handson_vanilla.client.OpenFurnaceModel;
 import com.pockyl.handson_vanilla.client.RemodelledBlocks;
 
 import java.io.IOException;
@@ -45,6 +50,10 @@ final class FurnaceModels {
         if (entries.isEmpty()) {
             return;
         }
+        // Other mods' furnaces shown open as vanilla's (OpenFurnaceModel): drawn cut out as well.
+        for (Block block : OpenFurnaceModel.candidateBlocks()) {
+            BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutout());
+        }
         for (RemodelledBlocks.Entry entry : entries) {
             if (entry.cutout()) {
                 // The doors and the grate have holes: the model is drawn cut out (Forge reads its render_type).
@@ -63,6 +72,18 @@ final class FurnaceModels {
                 }
             }
             context.resolveModel().register(resolver -> models.get(resolver.id()));
+            // Before other mods wrap them (Diegesis' hiding at a station): the furnaces' models as their files make them.
+            Map<ResourceLocation, BlockState> furnaces = OpenFurnaceModel.candidates();
+            OpenFurnaceModel.Bake bake = OpenFurnaceModel.newBake();
+            context.modifyModelAfterBake().register(ModelModifier.OVERRIDE_PHASE, (model, baked) -> {
+                BlockState state = furnaces.get(baked.id());
+                if (state == null || model == null) {
+                    return model;
+                }
+                BakedModel open = baked.baker().bake(BlockModelShaper.stateToModelLocation(OpenFurnaceModel.vanilla(state)),
+                        BlockModelRotation.X0_Y0);
+                return OpenFurnaceModel.wrap(bake, state, model, model, open, OpenFurnaceModel.PLAIN);
+            });
             for (RemodelledBlocks.Entry entry : entries) {
                 Block block = entry.block();
                 Optional<BlockModelDefinition> definition = readBlockState(block, FOLDER + "blockstates/" + entry.id() + ".json");

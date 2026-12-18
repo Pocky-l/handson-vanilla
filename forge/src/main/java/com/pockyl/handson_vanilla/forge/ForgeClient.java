@@ -43,6 +43,7 @@ final class ForgeClient {
         ConfigButton.register();
         // After the config: the furnace's models come only while its station is on.
         FMLJavaModLoadingContext.get().getModEventBus().addListener(FurnacePack::add);
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(ForgeOpenFurnaceModel::wrapAll);
         // Forge's own GUI transform: a model with separate transforms gives its GUI model here (Shadow Drop's icons, GH #1 of
         // Hands-On Delight).
         HandsOnVanillaClient.setGuiModel((model, poseStack) -> model.applyTransform(
