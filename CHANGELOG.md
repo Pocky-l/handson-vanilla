@@ -2,6 +2,7 @@
 
 ## [1.5.0+26.3] - 2026-12-18
 - Other mods' crafting tables, furnaces and workstations of other woods and stones are worked by hand too.
+- A smithing table of another wood keeps its own look at the station: the hammer hangs over its side and strikes as on vanilla's.
 - A furnace of another stone keeps its own stone at the station while its doors open, and its fire burns inside.
 - Other mods' grindstones and lecterns are worked by hand too, each keeping its own look.
 - New settings `crafting_table_blocks`, `furnace_blocks` and the like add other mods' blocks to a station; for datapacks there is the block tag `handson_vanilla:stations/<station>`.
