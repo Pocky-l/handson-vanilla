@@ -1,15 +1,19 @@
 package com.pockyl.handson_vanilla.client.hands;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,10 +23,15 @@ import net.minecraft.world.phys.Vec3;
 import com.pockyl.diegesis.api.client.motion.HandMotion;
 import com.pockyl.diegesis.api.client.motion.WorldHooks;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
 /**
  * A book put into a chiseled bookshelf, or taken out, goes by hand: the arm reaches for the slot and the book slides in. The
  * game's own use is untouched, so it works on any server: the own hand sets off at the click, another player's when their book
- * shows up in the shelf.
+ * shows up in the shelf. Other mods' shelves too, of another wood, when they split their front as vanilla's ({@link HandBlocks}).
  */
 final class ShelfHands {
     private static final DustParticleOptions DUST = new DustParticleOptions(0xEDDEB8, 0.3F);
@@ -35,7 +44,7 @@ final class ShelfHands {
 
     static void init() {
         WorldHooks.holdSounds(() -> MotionConfig.isOn(MotionConfig.Kind.CHISELED_BOOKSHELF), SOUNDS);
-        WorldHooks.onBlockUse(Blocks.CHISELED_BOOKSHELF, (player, hand, hit, state) -> {
+        WorldHooks.onBlockUse(HandBlocks.CHISELED_BOOKSHELF::is, (player, hand, hit, state) -> {
             Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
             int slot = ShelfMath.slot(hit.getBlockPos(), facing, hit.getDirection(), hit.getLocation());
             if (slot < 0) {
@@ -48,7 +57,7 @@ final class ShelfHands {
                 BlockHands.clicked(hit.getBlockPos());
             }
         });
-        WorldHooks.onPlayerChange((before, now) -> before.is(Blocks.CHISELED_BOOKSHELF) && now.is(Blocks.CHISELED_BOOKSHELF),
+        WorldHooks.onPlayerChange((before, now) -> HandBlocks.CHISELED_BOOKSHELF.is(before) && now.is(before.getBlock()),
                 ShelfHands::changed);
     }
 
@@ -73,16 +82,47 @@ final class ShelfHands {
         HandMotion motion = BlockHands.motion(MotionConfig.Kind.CHISELED_BOOKSHELF, put ? "shelf_put" : "shelf_take", player, hand, state,
                 ShelfMath.middle(pos, facing, slot), facing);
         return motion != null && motion
-                .thing(new ShelfBook(slot, put && held.hasFoil()))
+                .thing(new ShelfBook(slot, put && held.hasFoil(), books(state, slot, facing)))
                 // The server's answer comes before the hand does: the shelf shows it once the hand is there.
                 .look(pos, shelf -> shelf.setValue(occupied, !put), TOUCH)
                 .sounds(TOUCH, SOUNDS)
                 .on(TOUCH, () -> dust(player, ShelfMath.middle(pos, facing, slot), facing))
                 .landed(() -> {
                     BlockState now = player.level().getBlockState(pos);
-                    return !put || !now.is(Blocks.CHISELED_BOOKSHELF) || now.getValue(occupied);
+                    return !put || !now.is(state.getBlock()) || now.getValue(occupied);
                 })
                 .play();
+    }
+
+    /**
+     * The texture the shelf's model shows a book in the slot with (vanilla's, a resource pack's, another mod's shelf's own): of the
+     * front's parts, the one its model has with a book there and not without. Null when the model does not tell.
+     */
+    private static TextureAtlasSprite books(BlockState state, int slot, Direction facing) {
+        BooleanProperty occupied = ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.get(slot);
+        Set<TextureAtlasSprite> empty = sprites(state.setValue(occupied, false), facing);
+        for (TextureAtlasSprite sprite : sprites(state.setValue(occupied, true), facing)) {
+            if (!empty.contains(sprite)) {
+                return sprite;
+            }
+        }
+        return null;
+    }
+
+    private static Set<TextureAtlasSprite> sprites(BlockState state, Direction facing) {
+        List<BlockStateModelPart> parts = new ArrayList<>();
+        Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state).collectParts(RandomSource.create(42L), parts);
+        Set<TextureAtlasSprite> all = new LinkedHashSet<>();
+        for (BlockStateModelPart part : parts) {
+            for (Direction side : new Direction[] {facing, null}) {
+                for (BakedQuad quad : part.getQuads(side)) {
+                    if (side != null || quad.direction() == facing) {
+                        all.add(quad.materialInfo().sprite());
+                    }
+                }
+            }
+        }
+        return all;
     }
 
     /** A few motes of the shelf's dust, drifting out of the slot. */
