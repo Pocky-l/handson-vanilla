@@ -32,10 +32,11 @@ import com.pockyl.handson_vanilla.client.BlockLists;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /**
@@ -45,30 +46,28 @@ import java.util.function.Predicate;
  * <li>The player's list in {@code handson_vanilla-animations.properties} ({@code <kind>_blocks}): ids to add, {@code !}ids to
  * leave to the game.</li>
  * <li>Our own tag {@code handson_vanilla:hands/<kind>}, which a datapack fills.</li>
- * <li>The block's class: one made from vanilla's is of the kind, unless it {@link #handlesUse handles the click its own way} where
- * the hand foretells what the click does (the bookshelf's slot). The class wins over the tags.</li>
+ * <li>The block's class: one made from vanilla's is of the kind. The class wins over the tags.</li>
  * <li>The tags mods share ({@code c:}), for a block of no kind's class.</li>
  * </ul>
  * Whatever names it, a block gets the animation only with the state the animation reads (a chest's facing, a composter's level...),
  * so a block that is something else in the same tag keeps the game's own use.
  */
 public enum HandBlocks {
-    CHEST("chest", block -> block instanceof ChestBlock || block instanceof EnderChestBlock, block -> false,
-            List.of(BlockStateProperties.HORIZONTAL_FACING), List.of(), "chests", "chests/wooden", "chests/trapped", "chests/ender",
+    CHEST("chest", block -> block instanceof ChestBlock || block instanceof EnderChestBlock, List.of(BlockStateProperties.HORIZONTAL_FACING), List.of(), "chests", "chests/wooden", "chests/trapped", "chests/ender",
             "wooden_chests"),
-    BARREL("barrel", block -> block instanceof BarrelBlock, block -> false, List.of(BlockStateProperties.FACING, BlockStateProperties.OPEN),
+    BARREL("barrel", block -> block instanceof BarrelBlock, List.of(BlockStateProperties.FACING, BlockStateProperties.OPEN),
             List.of(), "barrels", "barrels/wooden", "wooden_barrels"),
-    // The hand goes for the slot the click hits by vanilla's split of the front: a shelf of its own split keeps the game's use.
-    CHISELED_BOOKSHELF("chiseled_bookshelf", block -> block instanceof ChiseledBookShelfBlock,
-            block -> handlesUse(block.getClass(), ChiseledBookShelfBlock.class), shelfProperties(), List.of(), "chiseled_bookshelves", "bookshelves"),
-    COMPOSTER("composter", block -> block instanceof ComposterBlock, block -> false, List.of(ComposterBlock.LEVEL), List.of(),
+    // A shelf of vanilla's split from the click, any other by the server's answer ({@code ShelfHands}).
+    CHISELED_BOOKSHELF("chiseled_bookshelf", block -> block instanceof ChiseledBookShelfBlock, shelfProperties(), List.of(),
+            "chiseled_bookshelves", "bookshelves"),
+    COMPOSTER("composter", block -> block instanceof ComposterBlock, List.of(ComposterBlock.LEVEL), List.of(),
             "composters"),
-    JUKEBOX("jukebox", block -> block instanceof JukeboxBlock, block -> false, List.of(JukeboxBlock.HAS_RECORD), List.of(), "jukeboxes"),
+    JUKEBOX("jukebox", block -> block instanceof JukeboxBlock, List.of(JukeboxBlock.HAS_RECORD), List.of(), "jukeboxes"),
     // Bees go home by vanilla's tag, so every mod's hive is in it.
-    BEEHIVE("beehive", block -> block instanceof BeehiveBlock, block -> false, List.of(BeehiveBlock.HONEY_LEVEL),
+    BEEHIVE("beehive", block -> block instanceof BeehiveBlock, List.of(BeehiveBlock.HONEY_LEVEL),
             List.of(BlockTags.BEEHIVES), "beehives"),
     // No shared tags: vanilla's and the mods' door tags hold doors of every kind, sliding and folding ones too.
-    DOOR("door", block -> block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock, block -> false,
+    DOOR("door", block -> block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock,
             List.of(BlockStateProperties.OPEN), List.of());
 
     /**
@@ -80,18 +79,19 @@ public enum HandBlocks {
     private static final Class<?>[] USE_ITEM_ON = {ItemStack.class, BlockState.class, Level.class, BlockPos.class, Player.class,
             InteractionHand.class, BlockHitResult.class};
 
+    /** Whether a class handles the click its own way, looked up once per class. */
+    private static final Map<Class<?>, Boolean> OWN_USE = new ConcurrentHashMap<>();
+
     private final String id;
     private final Predicate<Block> kind;
-    private final Predicate<Block> differs;
     private final List<Property<?>> needs;
     private final List<TagKey<Block>> tags;
-    private volatile Set<Block> found;
+    private volatile boolean logged;
 
-    HandBlocks(String id, Predicate<Block> kind, Predicate<Block> differs, List<Property<?>> needs, List<TagKey<Block>> vanillaTags,
+    HandBlocks(String id, Predicate<Block> kind, List<Property<?>> needs, List<TagKey<Block>> vanillaTags,
             String... common) {
         this.id = id;
         this.kind = kind;
-        this.differs = differs;
         this.needs = needs;
         List<TagKey<Block>> all = new ArrayList<>(common.length == 0
                 ? List.of(BlockLists.tag(HandsOnVanilla.MOD_ID, "hands/" + id)) : BlockLists.tags("hands/" + id, common));
@@ -123,7 +123,8 @@ public enum HandBlocks {
             return true;
         }
         if (kind.test(block)) {
-            return found().contains(block);
+            logMods();
+            return true;
         }
         for (HandBlocks other : values()) {
             if (other.kind.test(block)) {
@@ -149,39 +150,32 @@ public enum HandBlocks {
     }
 
     /**
-     * The blocks of the kind's class that work as vanilla's, vanilla's own included; looked up once, when first needed, long after
-     * every block is registered. Other mods' are logged by mod, and those left to the game by id.
+     * Logs which other mods' blocks of the kind's class it plays at; once, when first needed, long after every block is registered.
      */
-    private Set<Block> found() {
-        Set<Block> known = found;
-        if (known == null) {
-            Set<Block> some = new LinkedHashSet<>();
-            Set<String> mods = new TreeSet<>();
-            Set<String> left = new TreeSet<>();
-            for (Block block : BuiltInRegistries.BLOCK) {
-                if (!kind.test(block)) {
-                    continue;
-                }
-                Identifier key = BuiltInRegistries.BLOCK.getKey(block);
-                if (differs.test(block)) {
-                    left.add(key.toString());
-                    continue;
-                }
-                some.add(block);
-                if (!key.getNamespace().equals(Identifier.DEFAULT_NAMESPACE)) {
-                    mods.add(key.getNamespace());
-                }
-            }
-            known = Set.copyOf(some);
-            found = known;
-            if (!mods.isEmpty()) {
-                HandsOnVanilla.LOGGER.info("The {} animation also plays at blocks of {}", id, mods);
-            }
-            if (!left.isEmpty()) {
-                HandsOnVanilla.LOGGER.info("The {} animation leaves {} to the game: they handle the click their own way", id, left);
+    private void logMods() {
+        if (logged) {
+            return;
+        }
+        logged = true;
+        Set<String> mods = new TreeSet<>();
+        for (Block block : BuiltInRegistries.BLOCK) {
+            String mod = BuiltInRegistries.BLOCK.getKey(block).getNamespace();
+            if (kind.test(block) && !mod.equals(Identifier.DEFAULT_NAMESPACE)) {
+                mods.add(mod);
             }
         }
-        return known;
+        if (!mods.isEmpty()) {
+            HandsOnVanilla.LOGGER.info("The {} animation also plays at blocks of {}", id, mods);
+        }
+    }
+
+    /**
+     * Whether a shelf splits its front into slots as vanilla's: of vanilla's class, with no click of its own. The hand foretells
+     * the slot from the click only there; at any other the server's answer tells it.
+     */
+    public static boolean splitsAsVanilla(Block block) {
+        return block instanceof ChiseledBookShelfBlock
+                && !OWN_USE.computeIfAbsent(block.getClass(), type -> handlesUse(type, ChiseledBookShelfBlock.class));
     }
 
     /**

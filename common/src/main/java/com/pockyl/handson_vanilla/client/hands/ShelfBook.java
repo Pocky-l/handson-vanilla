@@ -15,7 +15,7 @@ import com.pockyl.diegesis.api.client.motion.MotionThing;
 
 /**
  * The book on its way into or out of a chiseled bookshelf: the very one the shelf's texture shows in that slot, its spine cut out
- * of that texture (a resource pack's too) and its covers carried on from the spine's edges.
+ * of that texture (a resource pack's too) and its covers carried on from the spine's edges; as wide and tall as the slot's book.
  */
 final class ShelfBook implements MotionThing {
     private static final Identifier SHELF = Identifier.withDefaultNamespace("block/chiseled_bookshelf_occupied");
@@ -28,25 +28,22 @@ final class ShelfBook implements MotionThing {
     private static final int PAGES = 0xEBDDB8;
     private static final int WHITE = 0xFFFFFF;
 
-    private final int slot;
+    private final ShelfSpine book;
     private final boolean glint;
-    /** The shelf's own books' texture; vanilla's (a pack's) when null. */
-    private final TextureAtlasSprite books;
 
-    ShelfBook(int slot, boolean glint, TextureAtlasSprite books) {
-        this.slot = slot;
+    ShelfBook(ShelfSpine spine, boolean glint) {
+        this.book = spine;
         this.glint = glint;
-        this.books = books;
     }
 
     @Override
     public void draw(PoseStack pose, SceneBuffers buffers, View view) {
         VertexConsumer to = buffers.getBuffer(glint ? Sheets.cutoutBlockItemGlintSheet() : RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS));
         var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
-        TextureAtlasSprite shelf = books != null ? books : atlas.getSprite(SHELF);
+        TextureAtlasSprite shelf = book.books() != null ? book.books() : atlas.getSprite(SHELF);
         TextureAtlasSprite paper = atlas.getSprite(PAPER);
-        float w = ShelfMath.width() / 2.0F;
-        float h = (ShelfMath.bottom(slot) - ShelfMath.top(slot)) / 2.0F;
+        float w = book.width() / 2.0F;
+        float h = book.height() / 2.0F;
         Painter painter = new Painter(pose.last(), to, view, w, h);
         painter.sprite = shelf;
         painter.color = WHITE;
@@ -98,8 +95,8 @@ final class ShelfBook implements MotionThing {
                     // Just inside the spine's edges: a half pixel in where one pixel's colour is carried on.
                     float edge = spine && nz != 0 ? 0.01F : 0.5F;
                     float across = spine ? x : Math.signum(x) * w;
-                    u = ShelfMath.left(slot) + clamp(across + w, 2.0F * w, edge);
-                    v = ShelfMath.top(slot) + clamp(h - y, 2.0F * h, ny != 0 ? 0.5F : 0.01F);
+                    u = book.left() + clamp(across + w, 2.0F * w, edge);
+                    v = book.top() + clamp(h - y, 2.0F * h, ny != 0 ? 0.5F : 0.01F);
                 }
                 view.vertex(to, pose, x, y, at[i + 2], sprite.getU(u / 16.0F), sprite.getV(v / 16.0F), nx, ny, nz, color);
             }
