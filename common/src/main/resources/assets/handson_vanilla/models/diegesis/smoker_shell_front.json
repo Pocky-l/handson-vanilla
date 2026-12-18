@@ -1,0 +1,184 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/smoker_front",
+    "front": "minecraft:block/smoker_front"
+  },
+  "elements": [
+    {
+      "name": "top_band",
+      "from": [
+        0,
+        12,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ],
+          "texture": "#front",
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "name": "chamber_left",
+      "from": [
+        13,
+        8,
+        0
+      ],
+      "to": [
+        16,
+        12,
+        6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            4,
+            3,
+            8
+          ],
+          "texture": "#front",
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "name": "chamber_right",
+      "from": [
+        0,
+        8,
+        0
+      ],
+      "to": [
+        3,
+        12,
+        6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            4,
+            16,
+            8
+          ],
+          "texture": "#front",
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "name": "middle_band",
+      "from": [
+        0,
+        7,
+        0
+      ],
+      "to": [
+        16,
+        8,
+        6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            8,
+            16,
+            9
+          ],
+          "texture": "#front",
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "name": "firebox_left",
+      "from": [
+        13,
+        2,
+        0
+      ],
+      "to": [
+        16,
+        7,
+        6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            3,
+            14
+          ],
+          "texture": "#front",
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "name": "firebox_right",
+      "from": [
+        0,
+        2,
+        0
+      ],
+      "to": [
+        3,
+        7,
+        6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            9,
+            16,
+            14
+          ],
+          "texture": "#front",
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "name": "bottom_band",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#front",
+          "cullface": "north"
+        }
+      }
+    }
+  ]
+}

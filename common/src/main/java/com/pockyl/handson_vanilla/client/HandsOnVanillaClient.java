@@ -48,6 +48,17 @@ public final class HandsOnVanillaClient {
     private static final String GLYPH_LETTERS = "aeklqrvz";
 
     @SuppressWarnings("removal")
+    /** Whether a block looks as vanilla's {@code block} does, as a station that shows its own copy of the block needs. */
+    private static java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> lookOf(net.minecraft.world.level.block.Block block) {
+        return state -> BlockMaterial.sameLook(state, block.defaultBlockState());
+    }
+
+    /** {@link #lookOf}, or a twin another mod made of vanilla's {@code block} (Easy Magic's enchanting table), which keeps its look. */
+    private static java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> twinOrLookOf(net.minecraft.world.level.block.Block block) {
+        net.minecraft.resources.Identifier vanilla = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+        return lookOf(block).or(state -> BlockTwins.original(state).equals(vanilla));
+    }
+
     private static void registerGlyphs() {
         for (int n = 0; n < GLYPHS.size(); n++) {
             net.minecraft.resources.Identifier sprite = net.minecraft.resources.Identifier.withDefaultNamespace(
@@ -66,8 +77,8 @@ public final class HandsOnVanillaClient {
         registerGlyphs();
         MotionConfig.load(configDir);
         BlockHands.init();
-        Diegesis.station(HandsOnVanilla.id("crafting_table"))
-                .blocks(Blocks.CRAFTING_TABLE)
+        // Other mods' tables too (StationBlocks): of other woods, by their class, the shared tags or the player's list.
+        StationBlocks.CRAFTING_TABLE.bind(Diegesis.station(HandsOnVanilla.id("crafting_table")))
                 // Visual Workbench's twins of every crafting table, vanilla's and other mods', which keep the grid in the table.
                 .blocks(BlockTwins::workbenches)
                 .orientation(StationType.Orientation.PLAYER)
@@ -81,8 +92,8 @@ public final class HandsOnVanillaClient {
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("crafting_table"), view -> new CraftingTableBehavior());
         for (FurnaceKind kind : FurnaceKind.values()) {
-            Diegesis.station(HandsOnVanilla.id(kind.id()))
-                    .blocks(kind.block())
+            // Other mods' furnaces of the kind too (StationBlocks), those of vanilla's shape (FurnaceKind.worksAt).
+            kind.blocks().bind(Diegesis.station(HandsOnVanilla.id(kind.id())), kind::worksAt)
                     .orientation(StationType.Orientation.BLOCK)
                     .reach(4.5)
                     // Swapped for the scene's copy while worked at, so its doors can swing open.
@@ -96,8 +107,8 @@ public final class HandsOnVanillaClient {
                     .register();
             DiegesisClient.registerBehavior(HandsOnVanilla.id(kind.id()), view -> new FurnaceBehavior(kind));
         }
-        Diegesis.station(HandsOnVanilla.id("stonecutter"))
-                .blocks(Blocks.STONECUTTER)
+        // The stations that leave the block as it stands take other mods' blocks of their kind as they are (StationBlocks).
+        StationBlocks.STONECUTTER.bind(Diegesis.station(HandsOnVanilla.id("stonecutter")))
                 // From whichever side the player comes; the behaviour reads which way the saw runs.
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
@@ -107,8 +118,9 @@ public final class HandsOnVanillaClient {
                 .openWhen((player, pos, state) -> VanillaConfig.stonecutter())
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("stonecutter"), view -> new StonecutterBehavior());
-        Diegesis.station(HandsOnVanilla.id("smithing_table"))
-                .blocks(Blocks.SMITHING_TABLE)
+        // Those that show their own copy of the block take another mod's only when it looks as vanilla's (BlockMaterial.sameLook):
+        // the copy would put vanilla's block in its place. The others keep their own screen.
+        StationBlocks.SMITHING_TABLE.bind(Diegesis.station(HandsOnVanilla.id("smithing_table")), lookOf(Blocks.SMITHING_TABLE))
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
                 // Swapped for the scene's copy while worked at, so its hammer can come off the side.
@@ -121,8 +133,7 @@ public final class HandsOnVanillaClient {
                 .openWhen((player, pos, state) -> VanillaConfig.smithingTable())
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("smithing_table"), view -> new SmithingTableBehavior());
-        Diegesis.station(HandsOnVanilla.id("grindstone"))
-                .blocks(Blocks.GRINDSTONE)
+        StationBlocks.GRINDSTONE.bind(Diegesis.station(HandsOnVanilla.id("grindstone")), lookOf(Blocks.GRINDSTONE))
                 // From whichever side the player comes; the behaviour turns the legs and the wheel as the block stands.
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
@@ -134,8 +145,18 @@ public final class HandsOnVanillaClient {
                 .openWhen((player, pos, state) -> VanillaConfig.grindstone())
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("grindstone"), view -> new GrindstoneBehavior());
-        Diegesis.station(HandsOnVanilla.id("brewing_stand"))
-                .blocks(Blocks.BREWING_STAND)
+        // Another mod's grindstone of its own look (Spelunkery's diamond grindstone): the same station, the block left as it stands,
+        // so its wheel shows still and the result hovering over it is clicked to grind.
+        StationBlocks.GRINDSTONE.bind(Diegesis.station(HandsOnVanilla.id("other_grindstone")), lookOf(Blocks.GRINDSTONE).negate())
+                .scene(HandsOnVanilla.id("grindstone"))
+                .orientation(StationType.Orientation.PLAYER)
+                .reach(4.5)
+                .schema(StationSchema.builder().slots(GrindstoneBehavior.INPUT, 2).build())
+                .menu(MenuBinding.of(MenuType.GRINDSTONE).slots(GrindstoneBehavior.INPUT, 0, 2).build())
+                .openWhen((player, pos, state) -> VanillaConfig.grindstone())
+                .register();
+        DiegesisClient.registerBehavior(HandsOnVanilla.id("other_grindstone"), view -> new GrindstoneBehavior());
+        StationBlocks.BREWING_STAND.bind(Diegesis.station(HandsOnVanilla.id("brewing_stand")), lookOf(Blocks.BREWING_STAND))
                 // From whichever side the player comes; the behaviour turns the stand and its places with the scene.
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
@@ -148,8 +169,8 @@ public final class HandsOnVanillaClient {
                 .openWhen((player, pos, state) -> VanillaConfig.brewingStand())
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("brewing_stand"), view -> new BrewingStandBehavior());
-        Diegesis.station(HandsOnVanilla.id("anvil"))
-                .blocks(Blocks.ANVIL, Blocks.CHIPPED_ANVIL, Blocks.DAMAGED_ANVIL)
+        StationBlocks.ANVIL.bind(Diegesis.station(HandsOnVanilla.id("anvil")))
+                .blocks(Blocks.CHIPPED_ANVIL, Blocks.DAMAGED_ANVIL)
                 // Also by the tag: Apotheosis registers its own anvils under vanilla's names, with vanilla's menu.
                 .tag(net.minecraft.tags.BlockTags.ANVIL)
                 // Easy Anvils' twins of the three, which hold the pieces.
@@ -167,8 +188,7 @@ public final class HandsOnVanillaClient {
                         && !BlockTwins.refused(state))
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("anvil"), view -> new AnvilBehavior());
-        Diegesis.station(HandsOnVanilla.id("enchanting_table"))
-                .blocks(Blocks.ENCHANTING_TABLE)
+        StationBlocks.ENCHANTING_TABLE.bind(Diegesis.station(HandsOnVanilla.id("enchanting_table")), twinOrLookOf(Blocks.ENCHANTING_TABLE))
                 // Easy Magic's twin, which keeps the item and the lapis.
                 .block(BlockTwins.twin(BlockTwins.EASY_MAGIC, Blocks.ENCHANTING_TABLE))
                 // Alike from every side: the camera comes from where the player stands, not from the nearest side.
@@ -185,8 +205,7 @@ public final class HandsOnVanillaClient {
                         && !PenchantTable.reworksTable())
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("enchanting_table"), view -> new EnchantingTableBehavior());
-        Diegesis.station(HandsOnVanilla.id("lectern"))
-                .blocks(Blocks.LECTERN)
+        StationBlocks.LECTERN.bind(Diegesis.station(HandsOnVanilla.id("lectern")))
                 // Read from the side the book faces, wherever the player stands.
                 .orientation(StationType.Orientation.BLOCK)
                 .reach(4.5)
@@ -194,11 +213,10 @@ public final class HandsOnVanillaClient {
                 .schema(StationSchema.builder().slots(LecternBehavior.BOOK, 1).build())
                 .menu(MenuBinding.of(MenuType.LECTERN).slots(LecternBehavior.BOOK, 0, 1).build())
                 // Without a book a lectern opens nothing: the book in the hand is laid on it.
-                .openWhen((player, pos, state) -> VanillaConfig.lectern() && state.getValue(LecternBlock.HAS_BOOK))
+                .openWhen((player, pos, state) -> VanillaConfig.lectern() && state.getOptionalValue(LecternBlock.HAS_BOOK).orElse(false))
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("lectern"), view -> new LecternBehavior());
-        Diegesis.station(HandsOnVanilla.id("loom"))
-                .blocks(Blocks.LOOM)
+        StationBlocks.LOOM.bind(Diegesis.station(HandsOnVanilla.id("loom")))
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
                 // Banner, dye and pattern are slots; the result is the behaviour's, taken in the middle of the shuttle's pass.
@@ -209,8 +227,7 @@ public final class HandsOnVanillaClient {
                 .openWhen((player, pos, state) -> VanillaConfig.loom())
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("loom"), view -> new LoomBehavior());
-        Diegesis.station(HandsOnVanilla.id("cartography_table"))
-                .blocks(Blocks.CARTOGRAPHY_TABLE)
+        StationBlocks.CARTOGRAPHY_TABLE.bind(Diegesis.station(HandsOnVanilla.id("cartography_table")))
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
                 // The map and the piece beside it are slots; the result is the behaviour's sheet hovering over the table.

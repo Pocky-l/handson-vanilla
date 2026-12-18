@@ -1,5 +1,6 @@
 package com.pockyl.handson_vanilla.client;
 
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -11,6 +12,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.pockyl.handson_vanilla.HandsOnVanilla;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import java.util.function.BooleanSupplier;
 
@@ -99,6 +102,44 @@ public enum FurnaceKind {
         return block;
     }
 
+    /** Which blocks are this kind's besides vanilla's: other mods' furnaces of other stone, by class, tags or the player's list. */
+    StationBlocks blocks() {
+        return switch (this) {
+            case FURNACE -> StationBlocks.FURNACE;
+            case SMOKER -> StationBlocks.SMOKER;
+            case BLAST_FURNACE -> StationBlocks.BLAST_FURNACE;
+        };
+    }
+
+    /**
+     * The walls of the scene's copy of the block, one node and model ({@code <id>_<node>}) per texture of vanilla's block, and the
+     * side of the block each is drawn from: another mod's furnace has its own sprites on them.
+     */
+    Map<String, Direction> shells() {
+        Map<String, Direction> shells = new LinkedHashMap<>();
+        shells.put("shell_front", Direction.NORTH);
+        shells.put("shell_side", Direction.EAST);
+        shells.put("shell_top", Direction.UP);
+        if (this == SMOKER) {
+            shells.put("shell_bottom", Direction.DOWN);
+        }
+        return shells;
+    }
+
+    /**
+     * Whether the station works at {@code state}: vanilla's block, or another mod's whose model is a full cube, as a furnace of
+     * another stone is, so that the scene's copy can wear its sprites ({@link BlockMaterial}). Another shape keeps its own screen:
+     * the copy would show vanilla's furnace in its place.
+     */
+    boolean worksAt(BlockState state) {
+        return state.is(block) || material(state) != null;
+    }
+
+    /** The sprite of each side of {@code state}'s model, as it stands at the station; empty for vanilla's block; null for none. */
+    Map<Direction, Identifier> material(BlockState state) {
+        return state.is(block) ? Map.of() : BlockMaterial.cube(state, block.defaultBlockState());
+    }
+
     MenuType<?> menu() {
         return menu;
     }
@@ -148,6 +189,17 @@ public enum FurnaceKind {
     public static FurnaceKind remodelled(BlockState state) {
         for (FurnaceKind kind : values()) {
             if (state.is(kind.block) && kind.on()) {
+                return kind;
+            }
+        }
+        return null;
+    }
+
+    /** The kind a block is of by its class (vanilla's furnace, smoker or blast furnace, or another mod's made from one); null for none. */
+    static FurnaceKind ofClass(BlockState state) {
+        StationBlocks station = StationBlocks.byClass(state.getBlock());
+        for (FurnaceKind kind : values()) {
+            if (kind.blocks() == station) {
                 return kind;
             }
         }

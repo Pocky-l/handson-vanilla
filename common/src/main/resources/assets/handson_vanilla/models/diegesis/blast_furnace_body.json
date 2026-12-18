@@ -2,9 +2,6 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "minecraft:block/blast_furnace_front",
-    "front": "minecraft:block/blast_furnace_front",
-    "side": "minecraft:block/blast_furnace_side",
-    "top": "minecraft:block/blast_furnace_top",
     "embers": "minecraft:block/coal_block",
     "lining": "handson_vanilla:block/furnace_lining",
     "grate": "handson_vanilla:block/furnace_grate"
@@ -31,56 +28,6 @@
             16
           ],
           "texture": "#lining"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            10,
-            16
-          ],
-          "texture": "#side",
-          "cullface": "east"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side",
-          "cullface": "south"
-        },
-        "west": {
-          "uv": [
-            6,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side",
-          "cullface": "west"
-        },
-        "up": {
-          "uv": [
-            0,
-            6,
-            16,
-            16
-          ],
-          "texture": "#top",
-          "cullface": "up"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            10
-          ],
-          "texture": "#top",
-          "cullface": "down"
         }
       }
     },
@@ -97,46 +44,6 @@
         6
       ],
       "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            5
-          ],
-          "texture": "#front",
-          "cullface": "north"
-        },
-        "east": {
-          "uv": [
-            10,
-            0,
-            16,
-            5
-          ],
-          "texture": "#side",
-          "cullface": "east"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            6,
-            5
-          ],
-          "texture": "#side",
-          "cullface": "west"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            6
-          ],
-          "texture": "#top",
-          "cullface": "up"
-        },
         "down": {
           "uv": [
             0,
@@ -161,26 +68,6 @@
         6
       ],
       "faces": {
-        "north": {
-          "uv": [
-            0,
-            5,
-            3,
-            13
-          ],
-          "texture": "#front",
-          "cullface": "north"
-        },
-        "east": {
-          "uv": [
-            10,
-            5,
-            16,
-            13
-          ],
-          "texture": "#side",
-          "cullface": "east"
-        },
         "west": {
           "uv": [
             0,
@@ -205,16 +92,6 @@
         6
       ],
       "faces": {
-        "north": {
-          "uv": [
-            12,
-            5,
-            16,
-            13
-          ],
-          "texture": "#front",
-          "cullface": "north"
-        },
         "east": {
           "uv": [
             10,
@@ -223,16 +100,6 @@
             13
           ],
           "texture": "#lining"
-        },
-        "west": {
-          "uv": [
-            0,
-            5,
-            6,
-            13
-          ],
-          "texture": "#side",
-          "cullface": "west"
         }
       }
     },
@@ -249,36 +116,6 @@
         6
       ],
       "faces": {
-        "north": {
-          "uv": [
-            0,
-            13,
-            16,
-            16
-          ],
-          "texture": "#front",
-          "cullface": "north"
-        },
-        "east": {
-          "uv": [
-            10,
-            13,
-            16,
-            16
-          ],
-          "texture": "#side",
-          "cullface": "east"
-        },
-        "west": {
-          "uv": [
-            0,
-            13,
-            6,
-            16
-          ],
-          "texture": "#side",
-          "cullface": "west"
-        },
         "up": {
           "uv": [
             0,
@@ -287,16 +124,6 @@
             6
           ],
           "texture": "#lining"
-        },
-        "down": {
-          "uv": [
-            0,
-            10,
-            16,
-            16
-          ],
-          "texture": "#top",
-          "cullface": "down"
         }
       }
     },

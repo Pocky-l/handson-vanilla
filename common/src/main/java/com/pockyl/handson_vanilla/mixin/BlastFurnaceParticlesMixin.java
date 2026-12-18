@@ -21,7 +21,7 @@ import com.pockyl.handson_vanilla.client.FurnaceFire;
 abstract class BlastFurnaceParticlesMixin {
     @Inject(method = "animateTick", at = @At("HEAD"), cancellable = true)
     private void handson_vanilla$fireInside(BlockState state, Level level, BlockPos pos, RandomSource random, CallbackInfo ci) {
-        if (FurnaceFire.insideBlast(state)) {
+        if (FurnaceFire.insideBlast(state, pos)) {
             FurnaceFire.animateBlast(state, level, pos, random);
             ci.cancel();
         }

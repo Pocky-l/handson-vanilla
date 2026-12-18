@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/Pocky-l/diegesis/main/docs/schema/scene.schema.json",
-  "$comment": "The smoker's own model (this mod's, always) has the window of vanilla's front as a real smoking chamber (x 3-13, y 8-12, 6 pixels deep) with an iron rack for a floor behind an iron-framed lattice door, and the woodpile under it as a firebox (x 3-13, y 2-7) where logs lie on a bed of coals, burning while it is lit. At the station the block is swapped for body (the same without the door) and the door's leaf, hinged at x 13 on the viewer's left in the front's plane; code swings it out towards the player like an oven door and shut again. input stands on the rack on the viewer's left, result on the right, fuel in front of the logs. progress is the rack's bars glowing red-hot from the viewer's left towards the result as the cooking goes (FurnaceKind.Grate, drawn by code at the block's origin over the rack's top). The camera stands in front and a little to the right, above, looking into the chamber and the fire, as at the furnace; the open door stands out on the left, clear of the lines to the slots. The fire's own flames and the smoke seeping from the chamber stay seen. A held stack moves over the smoker's front (carry plane over the block). Idle the scene draws what is known to lie in the smoker (FurnaceContents, painters on the slots) behind the shut door. The hotbar stays where the HUD has it and takes clicks; over it rows of the other stacks that smoke or burn.",
+  "$comment": "The smoker's own model (this mod's, always) has the window of vanilla's front as a real smoking chamber (x 3-13, y 8-12, 6 pixels deep) with an iron rack for a floor behind an iron-framed lattice door, and the woodpile under it as a firebox (x 3-13, y 2-7) where logs lie on a bed of coals, burning while it is lit. At the station the block is swapped for body (the same without the door; its walls in the shell_* nodes, one per texture of the block, drawn with another mod's furnace's own sprites at its station) and the door's leaf, hinged at x 13 on the viewer's left in the front's plane; code swings it out towards the player like an oven door and shut again. input stands on the rack on the viewer's left, result on the right, fuel in front of the logs. progress is the rack's bars glowing red-hot from the viewer's left towards the result as the cooking goes (FurnaceKind.Grate, drawn by code at the block's origin over the rack's top). The camera stands in front and a little to the right, above, looking into the chamber and the fire, as at the furnace; the open door stands out on the left, clear of the lines to the slots. The fire's own flames and the smoke seeping from the chamber stay seen. A held stack moves over the smoker's front (carry plane over the block). Idle the scene draws what is known to lie in the smoker (FurnaceContents, painters on the slots) behind the shut door. The hotbar stays where the HUD has it and takes clicks; over it rows of the other stacks that smoke or burn.",
   "work_plane": 0,
   "idle_visible": true,
   "camera": {
@@ -40,6 +40,14 @@
       "hidden": true,
       "visual": {"model": "handson_vanilla:diegesis/smoker_body", "lit_as_block": true}
     },
+    {"id": "shell_front", "pos": [8, 0, 8], "pickable": false, "hidden": true,
+      "visual": {"model": "handson_vanilla:diegesis/smoker_shell_front", "lit_as_block": true}},
+    {"id": "shell_side", "pos": [8, 0, 8], "pickable": false, "hidden": true,
+      "visual": {"model": "handson_vanilla:diegesis/smoker_shell_side", "lit_as_block": true}},
+    {"id": "shell_top", "pos": [8, 0, 8], "pickable": false, "hidden": true,
+      "visual": {"model": "handson_vanilla:diegesis/smoker_shell_top", "lit_as_block": true}},
+    {"id": "shell_bottom", "pos": [8, 0, 8], "pickable": false, "hidden": true,
+      "visual": {"model": "handson_vanilla:diegesis/smoker_shell_bottom", "lit_as_block": true}},
     {"id": "door", "pos": [13, 8, 0], "pickable": false, "hidden": true,
       "visual": {"model": "handson_vanilla:diegesis/smoker_door", "anchor": [16, 0, 8], "lit_as_block": true}},
     {
