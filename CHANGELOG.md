@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0+1.21.1] - 2026-12-18
+- Other mods' crafting tables, furnaces and workstations of other woods and stones are worked by hand too, such as the furnaces of LieOn's [More Furnaces Variants](https://modrinth.com/mod/more-furnace-variants-lieonlion).
+- A furnace of another stone keeps its own stone at the station while its doors open, and its fire burns inside.
+- Other mods' grindstones and lecterns are worked by hand too, each keeping its own look.
+- New settings `crafting_table_blocks`, `furnace_blocks` and the like add other mods' blocks to a station; for datapacks there is the block tag `handson_vanilla:stations/<station>`.
+- Fixed: the chest on an [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses) horse comes off its icon at the station; while it still holds things, the icon opens its storage.
+
 ## [1.4.1+1.21.1] - 2026-12-14
 - [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses) at the animals' station: its gear places, saddle and armour show as icons round the horse, gold when worn, white when free, red when something is missing.
 - Gear you carry or point at lights its icon and a line to its place on the horse; a place still waiting for the upgraded saddle or, for the banner, horse armour refuses it, as Icy's own screen does.
