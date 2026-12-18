@@ -120,7 +120,7 @@ public final class VanillaConfig {
         }
         java.util.Map<String, Set<String>> lists = new java.util.HashMap<>();
         for (StationBlocks station : StationBlocks.values()) {
-            lists.put(station.id(), StationBlocks.parse(station.id(), values.getProperty(station.id() + "_blocks", "")));
+            lists.put(station.id(), BlockLists.parse(station.id() + "_blocks", values.getProperty(station.id() + "_blocks", "")));
         }
         stationBlocks = java.util.Map.copyOf(lists);
         if (unread) {
@@ -163,15 +163,7 @@ public final class VanillaConfig {
      * not named.
      */
     static Boolean stationBlock(String station, net.minecraft.resources.Identifier block) {
-        Set<String> list = stationBlocks.get(station);
-        if (list == null || list.isEmpty()) {
-            return null;
-        }
-        String id = block.toString();
-        if (list.contains("!" + id)) {
-            return false;
-        }
-        return list.contains(id) ? Boolean.TRUE : null;
+        return BlockLists.said(stationBlocks.get(station), block);
     }
 
     public static boolean craftingTable() {
