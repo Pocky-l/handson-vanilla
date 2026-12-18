@@ -125,6 +125,13 @@ final class SmithingTableBehavior implements StationBehavior {
     private ItemStack[] choicePieces = new ItemStack[0];
     private ItemStack choiceResult = ItemStack.EMPTY;
 
+    /** Another mod's table stands in the scene's body: the body is never shown, the hammer always. */
+    private final boolean standing;
+
+    SmithingTableBehavior(boolean standing) {
+        this.standing = standing;
+    }
+
     @Override
     public void onSceneReady(StationView view) {
         view.setInventoryFilter(SmithingUse::usable);
@@ -192,7 +199,7 @@ final class SmithingTableBehavior implements StationBehavior {
         phaseTime += dt;
         boolean shown = view.isBlockHidden();
         view.node(BODY).ifPresent(node -> node.setVisible(shown));
-        view.node(HAMMER).ifPresent(node -> node.setVisible(shown));
+        view.node(HAMMER).ifPresent(node -> node.setVisible(shown || standing));
         view.node(FORGED).ifPresent(node -> node.setVisible(!forged.isEmpty() && clock - forgedAt < HoveringResult.FORGED));
         SmithingMenu menu = smithing(view);
         ItemStack made = menu == null ? ItemStack.EMPTY : menu.getSlot(RESULT_SLOT).getItem();

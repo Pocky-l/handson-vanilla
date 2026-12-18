@@ -2,7 +2,8 @@
 
 ## [1.5.0] - 2026-12-18
 - Other mods' crafting tables, furnaces and workstations of other woods and stones are worked by hand too, such as those of [Carved Wood](https://www.curseforge.com/minecraft/mc-mods/carved-wood) and [Quark](https://www.curseforge.com/minecraft/mc-mods/quark).
-- LieOn's [More Crafting Tables](https://modrinth.com/mod/more-crafting-tables-lieonlion) and [More Furnaces Variants](https://modrinth.com/mod/more-furnace-variants-lieonlion) work at the stations as well.
+- LieOn's [More Crafting Tables](https://modrinth.com/mod/more-crafting-tables-lieonlion), [More Furnaces Variants](https://modrinth.com/mod/more-furnace-variants-lieonlion), [More Smithing Tables](https://modrinth.com/mod/more-smithing-tables), [More Grindstone Variants](https://modrinth.com/mod/more-grindstone-variants) and [More Loom Variants](https://modrinth.com/mod/more-loom-variants) work at the stations as well, and so do [Variant Crafting Tables](https://modrinth.com/mod/variant-crafting-tables) and [Variant Vanilla Blocks](https://modrinth.com/mod/variant-vanilla-blocks).
+- A smithing table of another wood keeps its own look at the station: the hammer hangs over its side and strikes as on vanilla's.
 - A furnace of another stone keeps its own stone at the station while its doors open, and its fire burns inside.
 - [Spelunkery](https://www.curseforge.com/minecraft/mc-mods/spelunkery)'s diamond grindstone and Carved Wood's lecterns are worked by hand, each keeping its own look.
 - New settings `crafting_table_blocks`, `furnace_blocks` and the like add other mods' blocks to a station; for datapacks there is the block tag `handson_vanilla:stations/<station>`.
