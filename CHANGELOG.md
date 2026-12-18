@@ -6,7 +6,7 @@
 - A furnace of another stone keeps its own stone at the station while its doors open, and its fire burns inside.
 - Other mods' grindstones and lecterns are worked by hand too, each keeping its own look.
 - New settings `crafting_table_blocks`, `furnace_blocks` and the like add other mods' blocks to a station; for datapacks there is the block tag `handson_vanilla:stations/<station>`.
-- Other mods' chests, barrels, chiseled bookshelves, composters, jukeboxes, beehives and doors get the hand animations too. A chiseled bookshelf that lays out its slots its own way keeps the game's own use.
+- Other mods' chests, barrels, chiseled bookshelves, composters, jukeboxes, beehives and doors get the hand animations too. A chiseled bookshelf that lays out its slots its own way gets the hand too: it reaches for the slot the book goes into or comes out of.
 - The book carried into or out of a chiseled bookshelf of another mod looks like that shelf's own books, whichever slots are already filled.
 - New settings `chest_blocks`, `chiseled_bookshelf_blocks` and the like in `handson_vanilla-animations.properties` add other mods' blocks to an animation; for datapacks there is the block tag `handson_vanilla:hands/<kind>`.
 
