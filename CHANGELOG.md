@@ -1,6 +1,11 @@
 # Changelog
 
-## [1.4.2] - 2026-12-18
+## [1.5.0] - 2026-12-18
+- Other mods' crafting tables, furnaces and workstations of other woods and stones are worked by hand too, such as those of [Carved Wood](https://www.curseforge.com/minecraft/mc-mods/carved-wood) and [Quark](https://www.curseforge.com/minecraft/mc-mods/quark).
+- LieOn's [More Crafting Tables](https://modrinth.com/mod/more-crafting-tables-lieonlion) and [More Furnaces Variants](https://modrinth.com/mod/more-furnace-variants-lieonlion) work at the stations as well.
+- A furnace of another stone keeps its own stone at the station while its doors open, and its fire burns inside.
+- [Spelunkery](https://www.curseforge.com/minecraft/mc-mods/spelunkery)'s diamond grindstone and Carved Wood's lecterns are worked by hand, each keeping its own look.
+- New settings `crafting_table_blocks`, `furnace_blocks` and the like add other mods' blocks to a station; for datapacks there is the block tag `handson_vanilla:stations/<station>`.
 - Fixed: the chest on an [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses) horse comes off its icon at the station; while it still holds things, the icon opens its storage.
 
 ## [1.4.1] - 2026-12-14
