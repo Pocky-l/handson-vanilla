@@ -39,5 +39,6 @@ final class NeoForgeClient {
         ConfigButton.register(container);
         // After the config: the furnace's models come only while its station is on.
         modBus.addListener(FurnacePack::add);
+        modBus.addListener(NeoForgeOpenFurnaceModel::wrapAll);
     }
 }

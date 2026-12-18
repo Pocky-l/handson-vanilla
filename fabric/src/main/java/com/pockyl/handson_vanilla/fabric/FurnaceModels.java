@@ -1,7 +1,9 @@
 package com.pockyl.handson_vanilla.fabric;
 
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelDispatcher;
 import net.minecraft.client.resources.model.cuboid.CuboidModel;
@@ -14,6 +16,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.pockyl.handson_vanilla.HandsOnVanilla;
+import com.pockyl.handson_vanilla.client.OpenFurnaceModel;
 import com.pockyl.handson_vanilla.client.RemodelledBlocks;
 
 import java.io.IOException;
@@ -24,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The furnace and the smoker in the world are this mod's: hollows behind doors where the station's slots stand, the fire inside.
@@ -67,6 +71,19 @@ final class FurnaceModels {
                     HandsOnVanilla.LOGGER.error("Cannot read {}", file, e);
                     return model;
                 }
+            });
+            // Before other mods wrap them: the furnaces' models as their files make them.
+            Set<BlockState> furnaces = OpenFurnaceModel.candidates();
+            OpenFurnaceModel.Bake bake = OpenFurnaceModel.newBake();
+            context.modifyBlockModelAfterBake().register(ModelModifier.OVERRIDE_PHASE, (model, baked) -> {
+                BlockState state = baked.state();
+                BlockState vanilla = furnaces.contains(state) ? OpenFurnaceModel.vanilla(state) : null;
+                if (vanilla == null || model == null) {
+                    return model;
+                }
+                // Vanilla's block is baked later or earlier: its model is asked for once all are, at the first draw.
+                return OpenFurnaceModel.wrap(bake, state, model, model,
+                        () -> Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(vanilla), OpenFurnaceModel.PLAIN);
             });
             for (RemodelledBlocks.Entry entry : entries) {
                 Block block = entry.block();
