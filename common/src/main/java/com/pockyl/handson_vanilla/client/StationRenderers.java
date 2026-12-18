@@ -24,24 +24,32 @@ public final class StationRenderers {
 
     /** Whether the block entity's renderers are stopped: the station's scene draws what they would. */
     public static boolean drawnByScene(BlockEntity blockEntity) {
+        var at = DiegesisClient.station(blockEntity.getBlockPos());
+        if (at.isEmpty()) {
+            // No station here: every renderer draws as before.
+            return false;
+        }
         BlockState state = blockEntity.getBlockState();
+        var id = at.get().type().id();
+        String station = id.getNamespace().equals(com.pockyl.handson_vanilla.HandsOnVanilla.MOD_ID) ? id.getPath() : "";
         // Visual Workbench's table is its own twin block of the crafting table, any mod's, not vanilla's.
         if (BlockTwins.craftingTable(state)) {
-            return DiegesisClient.station(blockEntity.getBlockPos()).map(view -> view.menu() != null).orElse(false);
+            return at.get().menu() != null;
         }
         if (FurnaceKind.remodelled(state) != null) {
             return DiegesisClient.isSceneDrawn(blockEntity.getBlockPos());
         }
-        if (state.getBlock() instanceof EnchantingTableBlock) {
+        if (station.equals("enchanting_table")) {
             // The table's book is drawn by the scene while it comes to the player and goes back; its ticks go on, so it returns to
             // where the table's own book is then.
-            return DiegesisClient.station(blockEntity.getBlockPos()).map(view -> view.isBlockHidden()).orElse(false);
+            return at.get().isBlockHidden();
         }
-        if (state.is(BlockTags.ANVIL) || state.getBlock() instanceof AnvilBlock) {
+        if (station.equals("anvil")) {
             // Easy Anvils keeps the two pieces in the anvil and draws them lying on it: the scene's slots show them meanwhile.
             return DiegesisClient.isSceneDrawn(blockEntity.getBlockPos());
         }
-        // The lectern's book is the scene's, in the same place and pose, with its text on it while it is read.
-        return state.is(Blocks.LECTERN) && DiegesisClient.isSceneDrawn(blockEntity.getBlockPos());
+        // The lectern's book is the scene's, in the same place and pose, with its text on it while it is read: another mod's
+        // lectern (Carved Wood's) has its own renderer for the same book.
+        return station.equals("lectern") && DiegesisClient.isSceneDrawn(blockEntity.getBlockPos());
     }
 }

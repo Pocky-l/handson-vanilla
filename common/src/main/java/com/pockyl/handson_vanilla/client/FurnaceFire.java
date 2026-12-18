@@ -10,6 +10,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
+import com.pockyl.diegesis.api.client.DiegesisClient;
+import com.pockyl.diegesis.api.client.StationView;
+
 /**
  * A lit furnace's flames and smoke where this mod's model has its fire, instead of on its front. The furnace: over the coals in its
  * firebox, behind the doors, a little smoke rising off them; the crackle is vanilla's. The smoker keeps vanilla's smoke from its
@@ -44,9 +47,21 @@ public final class FurnaceFire {
     private record Box(double from, double to, double across, double low, double high) {
     }
 
-    /** Whether the furnace's fire is this one: only for the vanilla block while its station, which brings the model, is on. */
-    public static boolean inside(BlockState state) {
-        return FurnaceKind.remodelled(state) == FurnaceKind.FURNACE;
+    /**
+     * Whether the furnace's fire is this one: for the vanilla block while its station, which brings the model, is on, and for another
+     * mod's furnace while the station shows its copy, which has the hollows (it burns on its own front the rest of the time).
+     */
+    public static boolean inside(BlockState state, BlockPos pos) {
+        return hollow(state, pos) == FurnaceKind.FURNACE;
+    }
+
+    /** The kind whose hollow model the block at {@code pos} shows now: this mod's model, or the station's copy of it; null for none. */
+    private static FurnaceKind hollow(BlockState state, BlockPos pos) {
+        FurnaceKind kind = FurnaceKind.remodelled(state);
+        if (kind != null) {
+            return kind;
+        }
+        return DiegesisClient.station(pos).filter(StationView::isBlockHidden).map(view -> FurnaceKind.ofClass(state)).orElse(null);
     }
 
     /** The furnace's fire, in place of vanilla's. */
@@ -66,9 +81,9 @@ public final class FurnaceFire {
         }
     }
 
-    /** The smoker's fire and the smoke of its chamber, beside vanilla's chimney smoke, while its station brings the model. */
+    /** The smoker's fire and the smoke of its chamber, beside vanilla's chimney smoke, while it shows a hollow model ({@link #inside}). */
     public static void animateSmoker(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (FurnaceKind.remodelled(state) != FurnaceKind.SMOKER || !state.getValue(AbstractFurnaceBlock.LIT)) {
+        if (hollow(state, pos) != FurnaceKind.SMOKER || !state.getValue(AbstractFurnaceBlock.LIT)) {
             return;
         }
         double[] fire = spot(state, pos, random, SMOKER_FIRE);
@@ -81,9 +96,9 @@ public final class FurnaceFire {
         }
     }
 
-    /** Whether the blast furnace's fire is this one: the vanilla block while its station, which brings the model, is on. */
-    public static boolean insideBlast(BlockState state) {
-        return FurnaceKind.remodelled(state) == FurnaceKind.BLAST_FURNACE;
+    /** Whether the blast furnace's fire is this one, as {@link #inside} tells for the furnace. */
+    public static boolean insideBlast(BlockState state, BlockPos pos) {
+        return hollow(state, pos) == FurnaceKind.BLAST_FURNACE;
     }
 
     /** The blast furnace's fire, in place of vanilla's smoke on its front. */

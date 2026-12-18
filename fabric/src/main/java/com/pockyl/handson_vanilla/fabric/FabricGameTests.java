@@ -21,6 +21,7 @@ import com.pockyl.handson_vanilla.gametest.LecternTests;
 import com.pockyl.handson_vanilla.gametest.LoomTests;
 import com.pockyl.handson_vanilla.gametest.MountTests;
 import com.pockyl.handson_vanilla.gametest.SmithingTests;
+import com.pockyl.handson_vanilla.gametest.StationBlockTests;
 import com.pockyl.handson_vanilla.gametest.StonecutterTests;
 
 import java.util.LinkedHashMap;
@@ -80,6 +81,7 @@ public final class FabricGameTests implements ModInitializer {
         tests.put("loom_weaves_and_lays_back", LoomTests::loomWeavesAndLaysBack);
         tests.put("cartography_copies_locks_and_zooms", CartographyTests::cartographyCopiesLocksAndZooms);
         tests.put("mount_menu_layouts", MountTests::mountMenuLayouts);
+        tests.put("station_blocks_by_class_tag_and_list", StationBlockTests::stationBlocksByClassTagAndList);
         return tests;
     }
 }

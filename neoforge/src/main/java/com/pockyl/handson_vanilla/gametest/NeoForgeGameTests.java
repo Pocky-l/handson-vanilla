@@ -62,7 +62,8 @@ public final class NeoForgeGameTests {
             new Test("lectern_turns_and_gives_book", LecternTests::lecternTurnsAndGivesBook),
             new Test("loom_weaves_and_lays_back", LoomTests::loomWeavesAndLaysBack),
             new Test("cartography_copies_locks_and_zooms", CartographyTests::cartographyCopiesLocksAndZooms),
-            new Test("mount_menu_layouts", MountTests::mountMenuLayouts));
+            new Test("mount_menu_layouts", MountTests::mountMenuLayouts),
+            new Test("station_blocks_by_class_tag_and_list", StationBlockTests::stationBlocksByClassTagAndList));
 
     private NeoForgeGameTests() {
     }
