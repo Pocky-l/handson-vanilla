@@ -801,6 +801,26 @@ public final class IcyHorses {
         }
     }
 
+    /** The chests whose storage is the horse's own (its tag {@code gear/chest}): taken off, it drops what the storage holds. */
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> STORAGE_CHESTS = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(NAMESPACE, "gear/chest"));
+
+    /**
+     * Whether taking {@code chest} off its chest place would spill things on the ground: a storage chest (not an ender chest,
+     * whose grid is the player's own ender storage) while its storage grid in {@code menu} holds anything.
+     */
+    public static boolean chestSpills(AbstractContainerMenu menu, ItemStack chest) {
+        if (!chest.is(STORAGE_CHESTS)) {
+            return false;
+        }
+        for (int index : storageSlots(menu)) {
+            if (!menu.slots.get(index).getItem().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether its storage grid is in use (its upgraded saddle and a chest in its gear): the chest on the flank opens it. */
     public static boolean hasStorage(AbstractContainerMenu menu) {
         return changed(menu) && call(HAS_STORAGE, menu);
