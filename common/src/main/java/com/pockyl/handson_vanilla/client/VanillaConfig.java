@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
+import java.util.Set;
 
 /**
  * The player's switches, read once at startup from {@code config/handson_vanilla.properties} (the same file on every
@@ -40,7 +41,12 @@ public final class VanillaConfig {
             "recipe_book: the recipe book beside the crafting table. Off, there is none.",
             "book_recipes: which recipes the book shows. unlocked: those the player has unlocked, as the vanilla book. all: every",
             "  recipe. auto: all when Not Enough Recipe Book is installed (it empties the vanilla book), else unlocked.",
-            "sound_volume: the stations' own sounds, from 0 (silent) to 1.");
+            "sound_volume: the stations' own sounds, from 0 (silent) to 1.",
+            "<station>_blocks (crafting_table_blocks, furnace_blocks, ...): other mods' blocks to work at that station, by id,",
+            "  separated by commas (mymod:oak_workbench, mymod:stone_oven). Most are found by themselves: blocks made from",
+            "  vanilla's, and those in the station's tag (handson_vanilla:stations/<station>, which a datapack can fill) or in the",
+            "  tags mods share (c:crafting_tables, c:furnaces...). An id with ! in front (!mymod:oak_workbench) keeps that",
+            "  block's own screen.");
 
     private static boolean craftingTable = true;
     private static boolean recipeBook = true;
@@ -63,6 +69,8 @@ public final class VanillaConfig {
     private static boolean mounts = true;
     private static Path configDir = Path.of("config");
     private static float soundVolume = 1.0F;
+    /** Per station, the player's {@code <station>_blocks}: ids to add and {@code !}ids to leave out. */
+    private static java.util.Map<String, Set<String>> stationBlocks = java.util.Map.of();
 
     private VanillaConfig() {
     }
@@ -109,6 +117,11 @@ public final class VanillaConfig {
             HandsOnVanilla.LOGGER.warn("sound_volume in {} is no number, using 1", path);
             soundVolume = 1.0F;
         }
+        java.util.Map<String, Set<String>> lists = new java.util.HashMap<>();
+        for (StationBlocks station : StationBlocks.values()) {
+            lists.put(station.id(), StationBlocks.parse(station.id(), values.getProperty(station.id() + "_blocks", "")));
+        }
+        stationBlocks = java.util.Map.copyOf(lists);
         if (unread) {
             return;
         }
@@ -135,9 +148,29 @@ public final class VanillaConfig {
             writer.write("recipe_book=" + recipeBook + "\n");
             writer.write("book_recipes=" + bookRecipes + "\n");
             writer.write("sound_volume=" + soundVolume + "\n");
+            for (StationBlocks station : StationBlocks.values()) {
+                writer.write(station.id() + "_blocks=" + String.join(", ", stationBlocks.get(station.id()).stream().sorted().toList())
+                        + "\n");
+            }
         } catch (IOException exception) {
             HandsOnVanilla.LOGGER.warn("Could not write {}", path, exception);
         }
+    }
+
+    /**
+     * What the player's list for {@code station} says of a block: true, added; false, left to its own screen ({@code !}); null,
+     * not named.
+     */
+    static Boolean stationBlock(String station, net.minecraft.resources.ResourceLocation block) {
+        Set<String> list = stationBlocks.get(station);
+        if (list == null || list.isEmpty()) {
+            return null;
+        }
+        String id = block.toString();
+        if (list.contains("!" + id)) {
+            return false;
+        }
+        return list.contains(id) ? Boolean.TRUE : null;
     }
 
     public static boolean craftingTable() {

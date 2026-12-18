@@ -2,6 +2,7 @@ package com.pockyl.handson_vanilla.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -23,6 +24,7 @@ import com.pockyl.diegesis.api.state.SlotRef;
 import com.pockyl.handson_vanilla.HandsOnVanilla;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -91,11 +93,24 @@ final class FurnaceBehavior implements StationBehavior {
 
     @Override
     public void onSceneReady(StationView view) {
+        shells(view);
         view.setInventoryFilter(this::usable);
         choice.onSceneReady(view);
         shownIdle(view, INPUT, FurnaceContents.INPUT);
         shownIdle(view, FUEL, FurnaceContents.FUEL);
         shownIdle(view, RESULT, FurnaceContents.RESULT);
+    }
+
+    /**
+     * The copy's walls: vanilla's sprites on vanilla's furnace, another mod's furnace's own on theirs (a deepslate furnace stays
+     * deepslate while its doors open).
+     */
+    private void shells(StationView view) {
+        Map<Direction, ResourceLocation> material = kind.material(view.level().getBlockState(view.pos()));
+        kind.shells().forEach((node, side) -> view.node(node).ifPresent(shell -> shell.setVisual(new Visual(
+                Optional.of(ResourceLocation.fromNamespaceAndPath("handson_vanilla", "diegesis/" + kind.id() + "_" + node)), Optional.empty(),
+                Optional.ofNullable(material == null ? null : material.get(side)), Optional.empty(), Optional.empty(),
+                Visual.DEFAULT_ANCHOR, Visual.WHITE, false, false, false, 0.0F, true))));
     }
 
     /** Whether this furnace can cook or burn the stack. */
@@ -192,6 +207,9 @@ final class FurnaceBehavior implements StationBehavior {
                 body.setVisual(burning ? bodyLit : this.body);
             }
         });
+        for (String shell : kind.shells().keySet()) {
+            view.node(shell).ifPresent(node -> node.setVisible(shown));
+        }
         doors(view, dt, shown);
         progress(view, menu);
     }

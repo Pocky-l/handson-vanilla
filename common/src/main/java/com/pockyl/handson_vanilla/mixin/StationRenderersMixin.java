@@ -3,7 +3,6 @@ package com.pockyl.handson_vanilla.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,25 +26,31 @@ abstract class StationRenderersMixin {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void handson_vanilla$drawnByScene(BlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
             CallbackInfo callback) {
+        var at = DiegesisClient.station(blockEntity.getBlockPos());
+        if (at.isEmpty()) {
+            // No station here: every renderer draws as before.
+            return;
+        }
         var state = blockEntity.getBlockState();
+        var id = at.get().type().id();
+        String station = id.getNamespace().equals(com.pockyl.handson_vanilla.HandsOnVanilla.MOD_ID) ? id.getPath() : "";
         // On 1.21.1 Visual Workbench's table is its own twin block of the crafting table, any mod's, not vanilla's.
         if (BlockTwins.craftingTable(state)) {
-            if (DiegesisClient.station(blockEntity.getBlockPos()).map(view -> view.menu() != null).orElse(false)) {
+            if (at.get().menu() != null) {
                 callback.cancel();
             }
         } else if (FurnaceKind.remodelled(state) != null && DiegesisClient.isSceneDrawn(blockEntity.getBlockPos())) {
             callback.cancel();
-        } else if (state.getBlock() instanceof net.minecraft.world.level.block.EnchantingTableBlock
-                && DiegesisClient.station(blockEntity.getBlockPos()).map(view -> view.isBlockHidden()).orElse(false)) {
+        } else if (station.equals("enchanting_table") && at.get().isBlockHidden()) {
             // The table's book is drawn by the scene while it comes to the player and goes back; its ticks go on, so it returns to
             // where the table's own book is then.
             callback.cancel();
-        } else if ((state.is(net.minecraft.tags.BlockTags.ANVIL) || state.getBlock() instanceof net.minecraft.world.level.block.AnvilBlock)
-                && DiegesisClient.isSceneDrawn(blockEntity.getBlockPos())) {
+        } else if (station.equals("anvil") && DiegesisClient.isSceneDrawn(blockEntity.getBlockPos())) {
             // Easy Anvils keeps the two pieces in the anvil and draws them lying on it: the scene's slots show them meanwhile.
             callback.cancel();
-        } else if (state.is(Blocks.LECTERN) && DiegesisClient.isSceneDrawn(blockEntity.getBlockPos())) {
-            // The lectern's book is the scene's, in the same place and pose, with its text on it while it is read.
+        } else if (station.equals("lectern") && DiegesisClient.isSceneDrawn(blockEntity.getBlockPos())) {
+            // The lectern's book is the scene's, in the same place and pose, with its text on it while it is read: another mod's
+            // lectern (Carved Wood's) has its own renderer for the same book.
             callback.cancel();
         }
     }
