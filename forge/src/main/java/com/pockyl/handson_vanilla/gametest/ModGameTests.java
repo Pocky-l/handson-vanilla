@@ -133,6 +133,11 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void stationBlocksByClassTagAndList(GameTestHelper helper) {
+        StationBlockTests.stationBlocksByClassTagAndList(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void mountMenuLayouts(GameTestHelper helper) {
         MountTests.mountMenuLayouts(helper);
     }

@@ -8,6 +8,7 @@ import com.pockyl.handson_vanilla.gametest.AnvilTests;
 import com.pockyl.handson_vanilla.gametest.BookTests;
 import com.pockyl.handson_vanilla.gametest.BrewingTests;
 import com.pockyl.handson_vanilla.gametest.CartographyTests;
+import com.pockyl.handson_vanilla.gametest.StationBlockTests;
 import com.pockyl.handson_vanilla.gametest.ChoiceTests;
 import com.pockyl.handson_vanilla.gametest.CraftingLayTests;
 import com.pockyl.handson_vanilla.gametest.EnchantingTests;
@@ -137,6 +138,11 @@ public final class FabricGameTests implements FabricGameTest {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void cartographyCopiesLocksAndZooms(GameTestHelper helper) {
         CartographyTests.cartographyCopiesLocksAndZooms(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void stationBlocksByClassTagAndList(GameTestHelper helper) {
+        StationBlockTests.stationBlocksByClassTagAndList(helper);
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
