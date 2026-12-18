@@ -96,12 +96,17 @@ final class ShelfHands {
 
     /**
      * The texture the shelf's model shows a book in the slot with (vanilla's, a resource pack's, another mod's shelf's own): of the
-     * front's parts, the one its model has with a book there and not without. Null when the model does not tell.
+     * front's parts, the one its model has with a book there and not without. Null when the model does not tell. Asked of an
+     * empty shelf: a book in another slot already shows that texture, and most shelves draw every slot's book from one.
      */
     private static TextureAtlasSprite books(BlockState state, int slot, Direction facing) {
-        BooleanProperty occupied = ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.get(slot);
-        Set<TextureAtlasSprite> empty = sprites(state.setValue(occupied, false), facing);
-        for (TextureAtlasSprite sprite : sprites(state.setValue(occupied, true), facing)) {
+        BlockState bare = state;
+        for (BooleanProperty other : ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES) {
+            bare = bare.setValue(other, false);
+        }
+        Set<TextureAtlasSprite> empty = sprites(bare, facing);
+        BlockState one = bare.setValue(ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.get(slot), true);
+        for (TextureAtlasSprite sprite : sprites(one, facing)) {
             if (!empty.contains(sprite)) {
                 return sprite;
             }
