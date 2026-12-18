@@ -138,6 +138,11 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void handBlocksByClassTagAndState(GameTestHelper helper) {
+        HandBlockTests.handBlocksByClassTagAndState(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void mountMenuLayouts(GameTestHelper helper) {
         MountTests.mountMenuLayouts(helper);
     }
