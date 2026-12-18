@@ -3,12 +3,13 @@
 ## [1.5.0+26.3] - 2026-12-18
 - Other mods' crafting tables, furnaces and workstations of other woods and stones are worked by hand too.
 - A smithing table of another wood keeps its own look at the station: the hammer hangs over its side and strikes as on vanilla's.
-- A furnace, smoker or blast furnace of another stone or wood stands open in the world as vanilla's does, in its own stone, its fire burning inside, and keeps that stone at the station while its doors open. One whose model is not a plain block keeps its own look and its own screen.
+- Other mods' furnaces, smokers and blast furnaces stand open in the world as vanilla's do, in their own stone with the fire inside, and look the same at the station.
 - Other mods' grindstones and lecterns are worked by hand too, each keeping its own look.
 - New settings `crafting_table_blocks`, `furnace_blocks` and the like add other mods' blocks to a station; for datapacks there is the block tag `handson_vanilla:stations/<station>`.
-- Other mods' chests, barrels, chiseled bookshelves, composters, jukeboxes, beehives and doors get the hand animations too. A chiseled bookshelf that lays out its slots its own way gets the hand too: it reaches for the slot the book goes into or comes out of.
+- Other mods' chests, barrels, chiseled bookshelves, composters, jukeboxes, beehives and doors get the hand animations too.
+- Chiseled bookshelves that lay out their slots their own way get the hand too: it reaches for the slot the book goes into or comes out of.
 - The book carried into or out of a chiseled bookshelf of another mod looks like that shelf's own books, whichever slots are already filled.
-- New settings `chest_blocks`, `chiseled_bookshelf_blocks` and the like in `handson_vanilla-animations.properties` add other mods' blocks to an animation; for datapacks there is the block tag `handson_vanilla:hands/<kind>`.
+- New settings `chest_blocks`, `chiseled_bookshelf_blocks` and the like add other mods' blocks to an animation; for datapacks there is the block tag `handson_vanilla:hands/<kind>`.
 - Fixed: the chest on an [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses) horse comes off its icon at the station; while it still holds things, the icon opens its storage.
 
 ## [1.4.1+26.3] - 2026-12-14
