@@ -125,7 +125,8 @@ public final class HandsOnVanillaClient {
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("stonecutter"), view -> new StonecutterBehavior());
         // Those that show their own copy of the block take another mod's only when it looks as vanilla's (BlockMaterial.sameLook):
-        // the copy would put vanilla's block in its place. The others keep their own screen.
+        // the copy would put vanilla's block in its place. The others keep their own screen, or go to a twin that leaves the
+        // block standing (the smithing table and the grindstone).
         StationBlocks.SMITHING_TABLE.bind(Diegesis.station(HandsOnVanilla.id("smithing_table")), lookOf(Blocks.SMITHING_TABLE))
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
@@ -138,7 +139,20 @@ public final class HandsOnVanillaClient {
                         .slots(SmithingTableBehavior.ADDITION, 2, 1).build())
                 .openWhen((player, pos, state) -> VanillaConfig.smithingTable())
                 .register();
-        DiegesisClient.registerBehavior(HandsOnVanilla.id("smithing_table"), view -> new SmithingTableBehavior());
+        DiegesisClient.registerBehavior(HandsOnVanilla.id("smithing_table"), view -> new SmithingTableBehavior(false));
+        // Another mod's smithing table of its own look (More Smithing Tables' woods): the same station, the block left as it
+        // stands; the hammer still hangs over the one painted on its side and strikes as on vanilla's.
+        StationBlocks.SMITHING_TABLE.bind(Diegesis.station(HandsOnVanilla.id("other_smithing_table")), lookOf(Blocks.SMITHING_TABLE).negate())
+                .scene(HandsOnVanilla.id("smithing_table"))
+                .orientation(StationType.Orientation.PLAYER)
+                .reach(4.5)
+                .schema(StationSchema.builder().slots(SmithingTableBehavior.TEMPLATE, 1).slots(SmithingTableBehavior.BASE, 1)
+                        .slots(SmithingTableBehavior.ADDITION, 1).build())
+                .menu(MenuBinding.of(MenuType.SMITHING).slots(SmithingTableBehavior.TEMPLATE, 0, 1).slots(SmithingTableBehavior.BASE, 1, 1)
+                        .slots(SmithingTableBehavior.ADDITION, 2, 1).build())
+                .openWhen((player, pos, state) -> VanillaConfig.smithingTable())
+                .register();
+        DiegesisClient.registerBehavior(HandsOnVanilla.id("other_smithing_table"), view -> new SmithingTableBehavior(true));
         StationBlocks.GRINDSTONE.bind(Diegesis.station(HandsOnVanilla.id("grindstone")), lookOf(Blocks.GRINDSTONE))
                 // From whichever side the player comes; the behaviour turns the legs and the wheel as the block stands.
                 .orientation(StationType.Orientation.PLAYER)
