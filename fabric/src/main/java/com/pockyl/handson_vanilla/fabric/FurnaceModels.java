@@ -1,8 +1,10 @@
 package com.pockyl.handson_vanilla.fabric;
 
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.block.model.BlockModelDefinition;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
@@ -15,6 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.pockyl.handson_vanilla.HandsOnVanilla;
+import com.pockyl.handson_vanilla.client.OpenFurnaceModel;
 import com.pockyl.handson_vanilla.client.RemodelledBlocks;
 
 import java.io.IOException;
@@ -25,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The furnace and the smoker in the world are this mod's: hollows behind doors where the station's slots stand, the fire inside.
@@ -46,6 +50,10 @@ final class FurnaceModels {
         if (entries.isEmpty()) {
             return;
         }
+        // Other mods' furnaces shown open as vanilla's (OpenFurnaceModel): drawn cut out as well.
+        for (Block block : OpenFurnaceModel.candidateBlocks()) {
+            BlockRenderLayerMap.putBlock(block, ChunkSectionLayer.CUTOUT);
+        }
         for (RemodelledBlocks.Entry entry : entries) {
             if (entry.cutout()) {
                 // The doors and the grate have holes: the model is drawn cut out (NeoForge reads its render_type).
@@ -62,6 +70,19 @@ final class FurnaceModels {
             }
             // A pack's file of the same name is read too, and replaced here by this mod's.
             context.modifyModelOnLoad().register((model, loading) -> models.getOrDefault(loading.id(), model));
+            // Before other mods wrap them: the furnaces' models as their files make them.
+            Set<BlockState> furnaces = OpenFurnaceModel.candidates();
+            OpenFurnaceModel.Bake bake = OpenFurnaceModel.newBake();
+            context.modifyBlockModelAfterBake().register(ModelModifier.OVERRIDE_PHASE, (model, baked) -> {
+                BlockState state = baked.state();
+                BlockState vanilla = furnaces.contains(state) ? OpenFurnaceModel.vanilla(state) : null;
+                if (vanilla == null || model == null) {
+                    return model;
+                }
+                // Vanilla's block is baked later or earlier: its model is asked for once all are, at the first draw.
+                return OpenFurnaceModel.wrap(bake, state, model, model,
+                        () -> Minecraft.getInstance().getModelManager().getBlockModelShaper().getBlockModel(vanilla), OpenFurnaceModel.PLAIN);
+            });
             for (RemodelledBlocks.Entry entry : entries) {
                 Block block = entry.block();
                 Optional<Map<BlockState, BlockStateModel.UnbakedRoot>> states = readBlockState(block,

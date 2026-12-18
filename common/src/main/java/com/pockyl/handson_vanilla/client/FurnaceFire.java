@@ -48,8 +48,9 @@ public final class FurnaceFire {
     }
 
     /**
-     * Whether the furnace's fire is this one: for the vanilla block while its station, which brings the model, is on, and for another
-     * mod's furnace while the station shows its copy, which has the hollows (it burns on its own front the rest of the time).
+     * Whether the furnace's fire is this one: for the vanilla block while its station, which brings the model, is on, for another
+     * mod's furnace shown open in the world, and for one that is not (a block named by a tag only) while the station shows its copy,
+     * which has the hollows (it burns on its own front the rest of the time).
      */
     public static boolean inside(BlockState state, BlockPos pos) {
         return hollow(state, pos) == FurnaceKind.FURNACE;

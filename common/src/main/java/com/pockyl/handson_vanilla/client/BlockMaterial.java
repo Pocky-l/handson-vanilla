@@ -52,8 +52,18 @@ final class BlockMaterial {
 
     private static Map<Direction, Identifier> readCube(BlockState other, BlockState like) {
         BlockState state = alike(other, like);
+        return faces(model(state), state);
+    }
+
+    /** Whether {@code model}, drawn for {@code state}, is a full cube: a whole face of one sprite on each of the six sides. */
+    static boolean isCube(BlockStateModel model, BlockState state) {
+        return faces(model, state) != null;
+    }
+
+    /** The sprite of each whole face of the model; null when one of the six is missing. */
+    private static Map<Direction, Identifier> faces(BlockStateModel model, BlockState state) {
         try {
-            List<BlockModelPart> parts = parts(state);
+            List<BlockModelPart> parts = parts(model);
             Map<Direction, Identifier> faces = new EnumMap<>(Direction.class);
             for (Direction side : Direction.values()) {
                 Identifier sprite = whole(quads(parts, side), side);
@@ -140,9 +150,15 @@ final class BlockMaterial {
         }
     }
 
+    /** The block's own model: another mod's furnace shown open in the world is read as its mod made it. */
+    private static BlockStateModel model(BlockState state) {
+        BlockStateModel own = OpenFurnaceModel.own(state);
+        return own != null ? own : Minecraft.getInstance().getModelManager().getBlockModelShaper().getBlockModel(state);
+    }
+
     /** The faces of the block's model, every side; a random model's pick the same every time. */
     private static List<BakedQuad> quads(BlockState state) {
-        List<BlockModelPart> parts = parts(state);
+        List<BlockModelPart> parts = parts(model(state));
         List<BakedQuad> all = new java.util.ArrayList<>();
         for (Direction side : Direction.values()) {
             all.addAll(quads(parts, side));
@@ -151,9 +167,8 @@ final class BlockMaterial {
         return all;
     }
 
-    /** The parts of the block's model as the chunks pick them, with the same seed every time. */
-    private static List<BlockModelPart> parts(BlockState state) {
-        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockModelShaper().getBlockModel(state);
+    /** The parts of a block's model as the chunks pick them, with the same seed every time. */
+    private static List<BlockModelPart> parts(BlockStateModel model) {
         List<BlockModelPart> parts = new java.util.ArrayList<>();
         model.collectParts(RandomSource.create(42L), parts);
         return parts;
