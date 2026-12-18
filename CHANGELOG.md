@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.0+26.1.2] - 2026-12-18
+- Other mods' crafting tables, furnaces and workstations of other woods and stones are worked by hand too.
+- A furnace of another stone keeps its own stone at the station while its doors open, and its fire burns inside.
+- Other mods' grindstones and lecterns are worked by hand too, each keeping its own look.
+- New settings `crafting_table_blocks`, `furnace_blocks` and the like add other mods' blocks to a station; for datapacks there is the block tag `handson_vanilla:stations/<station>`.
+
 ## [1.4.1+26.1.2] - 2026-12-14
 - New setting `furnace_doors` in `config/handson_vanilla.properties`: `false` takes the doors off the furnace, smoker and blast furnace, for resource packs that draw their own fronts.
 - Fixed: with [Simple Horse QOL](https://modrinth.com/mod/simple-horse-qol) the horse was invisible at the station.
