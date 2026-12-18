@@ -53,7 +53,7 @@ public final class HandBlockTests {
                 "a plain bookshelf has no slots to put books in");
         helper.assertTrue(!HandBlocks.handlesUse(ChiseledBookShelfBlock.class, ChiseledBookShelfBlock.class), "vanilla's shelf is vanilla's");
         helper.assertTrue(!HandBlocks.handlesUse(SameShelf.class, ChiseledBookShelfBlock.class), "a shelf of another wood works as vanilla's");
-        helper.assertTrue(HandBlocks.handlesUse(OwnShelf.class, ChiseledBookShelfBlock.class), "a shelf with a click of its own is left");
+        helper.assertTrue(HandBlocks.handlesUse(OwnShelf.class, ChiseledBookShelfBlock.class), "a shelf with a click of its own goes by the server's answer");
         helper.assertTrue(HandBlocks.handlesUse(OwnShelfChild.class, ChiseledBookShelfBlock.class), "and the shelves made from it");
         helper.assertTrue(HandBlocks.CHEST.tags().containsAll(Set.of(BlockLists.tag("c", "chests"), BlockLists.tag("forge", "chests/wooden"))),
                 "chests listen to the shared chests tags");

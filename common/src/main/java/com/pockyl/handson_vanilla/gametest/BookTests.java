@@ -82,7 +82,41 @@ public final class BookTests {
                 helper.assertTrue(found == slot, "slot " + slot + " facing " + facing + " is found, not " + found);
             }
             helper.assertTrue(ShelfMath.slot(pos, facing, facing.getOpposite(), Vec3.atCenterOf(pos)) == -1, "no slot at the back");
+            helper.assertTrue(ShelfMath.doubtful(pos, facing, ShelfMath.on(pos, facing, 11.5, 4.0))
+                    && !ShelfMath.doubtful(pos, facing, ShelfMath.on(pos, facing, 10.5, 4.0)), "the pixel mods split otherwise is doubtful");
+            // A slot of another mod's split, 8 by 5 pixels at the top right: its texture laid on as it sits, then mirrored.
+            float[] plain = corners(facing, 8, 0, 16, 5, false);
+            float[] box = ShelfMath.plain(facing, plain);
+            helper.assertTrue(box != null && near(box[0], 8) && near(box[1], 0) && near(box[2], 16) && near(box[3], 5),
+                    "a slot's part is found where it sits facing " + facing);
+            helper.assertTrue(ShelfMath.plain(facing, corners(facing, 8, 0, 16, 5, true)) == null, "a mirrored texture tells nothing");
         }
+        // The book: where the filled picture differs from the empty one; clear pixels of any colour are the same.
+        int[] book = ShelfMath.differs(0, 0, 16, 16, (x, y) -> x >= 3 && x < 7 && y >= 2 && y < 6 ? 0xFF2040A0 : 0xFF000000,
+                (x, y) -> 0xFF000000);
+        helper.assertTrue(book != null && book[0] == 3 && book[1] == 2 && book[2] == 7 && book[3] == 6, "the book's pixels are found");
+        helper.assertTrue(ShelfMath.differs(0, 0, 16, 16, (x, y) -> 0x00FFFFFF, (x, y) -> 0x00000000) == null, "clear is clear");
+        helper.assertTrue(ShelfMath.differs(8, 0, 16, 5, (x, y) -> x < 8 ? 0xFFFFFFFF : 0xFF000000, (x, y) -> 0xFF000000) == null,
+                "only the slot's own pixels count");
         helper.succeed();
+    }
+
+    private static boolean near(float value, float to) {
+        return Math.abs(value - to) < 1.0e-3F;
+    }
+
+    /** A quad of a shelf's front from {@code left}, {@code top} to {@code right}, {@code bottom} pixels, as {@link ShelfMath#plain} reads it. */
+    private static float[] corners(Direction facing, float left, float top, float right, float bottom, boolean mirrored) {
+        float[][] at = {{left, top}, {left, bottom}, {right, bottom}, {right, top}};
+        float[] all = new float[20];
+        for (int i = 0; i < 4; i++) {
+            Vec3 point = ShelfMath.on(BlockPos.ZERO, facing, at[i][0], at[i][1]);
+            all[i * 5] = (float) point.x;
+            all[i * 5 + 1] = (float) point.y;
+            all[i * 5 + 2] = (float) point.z;
+            all[i * 5 + 3] = mirrored ? 16.0F - at[i][0] : at[i][0];
+            all[i * 5 + 4] = at[i][1];
+        }
+        return all;
     }
 }
