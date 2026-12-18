@@ -303,6 +303,7 @@ final class MountBehavior implements StationBehavior {
         place(view, ARMOR + ICON, body, size, false);
         place(view, RIDER_TAB, body, size, false);
         place(view, CART_TAB, body, size, false);
+        place(view, CHEST + ICON, body, size, false);
         hooks = null;
         info = List.of();
         infoIn = 0;
@@ -483,6 +484,11 @@ final class MountBehavior implements StationBehavior {
             float dz = eye.z() - icon[2];
             float turn = (float) Math.toDegrees(right ? Math.atan2(-dz, dx) : Math.atan2(dz, -dx));
             view.node(id).ifPresent(node -> node.rotateTo(0.0F, (right ? 180.0F : 0.0F) + turn, 0.0F, 0.0F));
+            if (board == IcyHorses.Place.CHEST.ordinal()) {
+                // The chest's icon has a twin over it that opens the storage while the chest holds things (frame).
+                moveTo(view, CHEST + ICON, icon[0], icon[1], icon[2], size * ICON_SCALE);
+                view.node(CHEST + ICON).ifPresent(node -> node.rotateTo(0.0F, (right ? 180.0F : 0.0F) + turn, 0.0F, 0.0F));
+            }
         }
     }
 
@@ -752,7 +758,8 @@ final class MountBehavior implements StationBehavior {
             return;
         }
         String node = click.node();
-        if (CHEST.equals(node)) {
+        if (CHEST.equals(node) || (CHEST + ICON).equals(node)) {
+            // The chest on the body, or its icon while the storage holds things: the storage, on the game's screen (Icy's).
             StationHands.play(view, SoundEvents.ARMOR_EQUIP_LEATHER.value(), CHEST, 0.5F, 1.2F);
             view.menu().showScreen(menu -> menu instanceof HorseInventoryMenu horseMenu
                     ? new HorseInventoryScreen(horseMenu, player.getInventory(), animal, animal.getInventoryColumns()) : null);
@@ -974,6 +981,7 @@ final class MountBehavior implements StationBehavior {
         boolean tiesOn = false;
         target = -1;
         java.util.Arrays.fill(onBoard, false);
+        ItemStack fullChest = ItemStack.EMPTY;
         for (int i = 0; i < MountCompat.MAX_EXTRAS; i++) {
             net.minecraft.world.inventory.Slot slot = i < added.size() ? handle.getSlot(added.get(i)) : null;
             boolean active = slot != null && slot.isActive();
@@ -1007,8 +1015,13 @@ final class MountBehavior implements StationBehavior {
                     target = i;
                     tiesOn |= !carried.isEmpty();
                 }
-                // The chest's storage opens from its box; its icon only shows it is there.
-                takes &= place != IcyHorses.Place.CHEST;
+                // The chest comes off its icon as any place's thing while its storage is empty (or it is an ender chest). With things
+                // in the storage it stays, and its icon opens the storage instead (its twin, chest_icon): taking it off spills them
+                // on the ground, which Icy's own screen does on a click.
+                if (place == IcyHorses.Place.CHEST && hung && IcyHorses.chestSpills(handle, slot.getItem())) {
+                    takes = false;
+                    fullChest = slot.getItem();
+                }
                 onBoard[i] = visible;
                 this.hung[i] = hung;
                 this.locked[i] = locked;
@@ -1031,6 +1044,14 @@ final class MountBehavior implements StationBehavior {
             });
             tiesOn |= active && !carried.isEmpty() && !slot.hasItem() && slot.mayPlace(carried);
         }
+        boolean chestFull = !fullChest.isEmpty();
+        boolean chestOpens = chestFull && carried.isEmpty();
+        ItemStack chestTip = fullChest;
+        view.node(CHEST + ICON).ifPresent(node -> {
+            node.setVisible(chestFull);
+            node.setEnabled(chestOpens);
+            node.setTooltipItem(chestTip);
+        });
         // The saddle's and the armour's icons on Icy's board, as its screen has their slots beside its gear.
         LocalPlayer player = Minecraft.getInstance().player;
         for (int slot = 0; slot < 2; slot++) {
@@ -1141,6 +1162,9 @@ final class MountBehavior implements StationBehavior {
             }
             String id = board < MountCompat.MAX_EXTRAS ? EXTRA + "_" + board : board == SADDLE_ICON ? SADDLE + ICON : ARMOR + ICON;
             if (view.node(id).map(node -> node.isHovered()).orElse(false)) {
+                return board;
+            }
+            if (board == IcyHorses.Place.CHEST.ordinal() && view.node(CHEST + ICON).map(node -> node.isHovered()).orElse(false)) {
                 return board;
             }
         }
