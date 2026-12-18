@@ -5,6 +5,9 @@
 - A furnace of another stone keeps its own stone at the station while its doors open, and its fire burns inside.
 - Other mods' grindstones and lecterns are worked by hand too, each keeping its own look.
 - New settings `crafting_table_blocks`, `furnace_blocks` and the like add other mods' blocks to a station; for datapacks there is the block tag `handson_vanilla:stations/<station>`.
+- Other mods' chests, barrels, chiseled bookshelves, composters, jukeboxes, beehives and doors get the hand animations too, such as Carved Wood's. A chiseled bookshelf that lays out its slots its own way keeps the game's own use.
+- The book carried into a chiseled bookshelf of another mod looks like that shelf's own books.
+- New settings `chest_blocks`, `chiseled_bookshelf_blocks` and the like in `handson_vanilla-animations.properties` add other mods' blocks to an animation; for datapacks there is the block tag `handson_vanilla:hands/<kind>`.
 - Fixed: the chest on an [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses) horse comes off its icon at the station; while it still holds things, the icon opens its storage.
 
 ## [1.4.1+1.21.11] - 2026-12-14

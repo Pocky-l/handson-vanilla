@@ -17,6 +17,7 @@ import com.pockyl.handson_vanilla.gametest.CraftingLayTests;
 import com.pockyl.handson_vanilla.gametest.EnchantingTests;
 import com.pockyl.handson_vanilla.gametest.FurnaceTests;
 import com.pockyl.handson_vanilla.gametest.GrindstoneTests;
+import com.pockyl.handson_vanilla.gametest.HandBlockTests;
 import com.pockyl.handson_vanilla.gametest.LecternTests;
 import com.pockyl.handson_vanilla.gametest.LoomTests;
 import com.pockyl.handson_vanilla.gametest.MountTests;
@@ -82,6 +83,7 @@ public final class FabricGameTests implements ModInitializer {
         tests.put("cartography_copies_locks_and_zooms", CartographyTests::cartographyCopiesLocksAndZooms);
         tests.put("mount_menu_layouts", MountTests::mountMenuLayouts);
         tests.put("station_blocks_by_class_tag_and_list", StationBlockTests::stationBlocksByClassTagAndList);
+        tests.put("hand_blocks_by_class_tag_and_state", HandBlockTests::handBlocksByClassTagAndState);
         return tests;
     }
 }
