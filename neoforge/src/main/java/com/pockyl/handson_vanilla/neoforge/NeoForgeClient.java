@@ -43,6 +43,7 @@ final class NeoForgeClient {
         ConfigButton.register();
         // After the config: the furnace's models come only while its station is on.
         modBus.addListener(FurnacePack::add);
+        modBus.addListener(NeoForgeOpenFurnaceModel::wrapAll);
         // NeoForge's own GUI transform: a model with separate transforms gives its GUI model here (Shadow Drop's icons, GH #1 of
         // Hands-On Delight).
         HandsOnVanillaClient.setGuiModel((model, poseStack) -> model.applyTransform(ItemDisplayContext.GUI, poseStack, false));

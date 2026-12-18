@@ -64,6 +64,12 @@ public final class FurnaceTests {
             helper.assertTrue(openNames.size() == fullNames.size() - kind.doorNodes().size(), kind.id() + " keeps the rest");
             helper.assertTrue(json(helper, "assets/handson_vanilla/models/diegesis/" + kind.id() + "_on_doorless.json").get("parent")
                     .getAsString().equals("handson_vanilla:diegesis/" + kind.id() + "_doorless"), kind.id() + " lit, without doors");
+            // Another mod's furnace shown open swaps these sprites for its own (OpenFurnaceModel).
+            java.util.Collection<String> textures = full.getAsJsonObject("textures").asMap().values().stream()
+                    .map(com.google.gson.JsonElement::getAsString).toList();
+            for (net.minecraft.resources.ResourceLocation wall : kind.walls().keySet()) {
+                helper.assertTrue(textures.contains(wall.toString()), kind.id() + "'s world model wears " + wall);
+            }
             for (String name : java.util.List.of(kind.id(), kind.id() + "_on")) {
                 helper.assertTrue(json(helper, "furnace_pack/assets/minecraft/models/block/" + name + "_doorless.json").get("parent")
                         .getAsString().equals("handson_vanilla:diegesis/" + name + "_doorless"), "the pack serves " + name + " without doors");

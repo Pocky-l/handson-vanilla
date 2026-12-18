@@ -127,9 +127,21 @@ public enum FurnaceKind {
     }
 
     /**
-     * Whether the station works at {@code state}: vanilla's block, or another mod's whose model is a full cube, as a furnace of
-     * another stone is, so that the scene's copy can wear its sprites ({@link BlockMaterial}). Another shape keeps its own screen:
-     * the copy would show vanilla's furnace in its place.
+     * The sprites of vanilla's block that this mod's world model wears on its walls ({@code minecraft:block/furnace_front}...), each
+     * with the side another mod's furnace gives its own from ({@link #shells}).
+     */
+    public Map<ResourceLocation, Direction> walls() {
+        Map<ResourceLocation, Direction> walls = new LinkedHashMap<>();
+        shells().forEach((node, side) -> walls.put(ResourceLocation.withDefaultNamespace(
+                "block/" + id + "_" + node.substring("shell_".length())), side));
+        return walls;
+    }
+
+    /**
+     * Whether the station works at {@code state}: vanilla's block, or another mod's that the world shows open in its own stone
+     * ({@link OpenFurnaceModel}: a plain cube, as a furnace of another stone is), so that the scene's copy wears its sprites and the
+     * block looks the same in the world and at the station. Any other keeps its own look and its own screen: the copy would show
+     * vanilla's furnace in its place.
      */
     boolean worksAt(BlockState state) {
         return state.is(block) || material(state) != null;
@@ -137,7 +149,10 @@ public enum FurnaceKind {
 
     /** The sprite of each side of {@code state}'s model, as it stands at the station; empty for vanilla's block; null for none. */
     Map<Direction, ResourceLocation> material(BlockState state) {
-        return state.is(block) ? Map.of() : BlockMaterial.cube(state, block.defaultBlockState());
+        if (state.is(block)) {
+            return Map.of();
+        }
+        return OpenFurnaceModel.shown(state) == this ? BlockMaterial.cube(state, block.defaultBlockState()) : null;
     }
 
     MenuType<?> menu() {
@@ -183,8 +198,8 @@ public enum FurnaceKind {
     }
 
     /**
-     * The furnace whose model this mod gives the block in {@code state}, or null: only the vanilla block itself (another mod's furnace
-     * that extends it, like Quark's, keeps its own model and fire) and only while its station is on.
+     * The furnace whose model this mod gives the block in {@code state}, or null: the vanilla block itself, and another mod's furnace
+     * shown open in its own stone ({@link OpenFurnaceModel}, a plain cube like Quark's); only while its station is on.
      */
     public static FurnaceKind remodelled(BlockState state) {
         for (FurnaceKind kind : values()) {
@@ -192,7 +207,7 @@ public enum FurnaceKind {
                 return kind;
             }
         }
-        return null;
+        return OpenFurnaceModel.shown(state);
     }
 
     /** The kind a block is of by its class (vanilla's furnace, smoker or blast furnace, or another mod's made from one); null for none. */

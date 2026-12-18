@@ -51,8 +51,17 @@ final class BlockMaterial {
 
     private static Map<Direction, ResourceLocation> readCube(BlockState other, BlockState like) {
         BlockState state = alike(other, like);
+        return faces(model(state), state);
+    }
+
+    /** Whether {@code model}, drawn for {@code state}, is a full cube: a whole face of one sprite on each of the six sides. */
+    static boolean isCube(BakedModel model, BlockState state) {
+        return faces(model, state) != null;
+    }
+
+    /** The sprite of each whole face of the model; null when one of the six is missing. */
+    private static Map<Direction, ResourceLocation> faces(BakedModel model, BlockState state) {
         try {
-            BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
             Map<Direction, ResourceLocation> faces = new EnumMap<>(Direction.class);
             for (Direction side : Direction.values()) {
                 ResourceLocation sprite = whole(model.getQuads(state, side, RandomSource.create(42L)), side);
@@ -139,9 +148,15 @@ final class BlockMaterial {
         }
     }
 
+    /** The block's own model: another mod's furnace shown open in the world is read as its mod made it. */
+    private static BakedModel model(BlockState state) {
+        BakedModel own = OpenFurnaceModel.own(state);
+        return own != null ? own : Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+    }
+
     /** The faces of the block's model, every side; a random model's pick the same every time. */
     private static List<BakedQuad> quads(BlockState state) {
-        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        BakedModel model = model(state);
         List<BakedQuad> all = new java.util.ArrayList<>();
         for (Direction side : Direction.values()) {
             all.addAll(model.getQuads(state, side, RandomSource.create(42L)));
