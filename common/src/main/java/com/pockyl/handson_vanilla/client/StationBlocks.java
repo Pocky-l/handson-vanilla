@@ -1,7 +1,6 @@
 package com.pockyl.handson_vanilla.client;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.AnvilBlock;
@@ -25,11 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.pockyl.diegesis.api.station.StationType;
 import com.pockyl.handson_vanilla.HandsOnVanilla;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -76,15 +72,7 @@ public enum StationBlocks {
         this.id = id;
         this.vanilla = vanilla;
         this.kind = kind;
-        List<TagKey<Block>> all = new ArrayList<>();
-        all.add(TagKey.create(Registries.BLOCK, new ResourceLocation(HandsOnVanilla.MOD_ID, "stations/" + id)));
-        for (String name : common) {
-            // The shared tags mods use on 1.20.1: Fabric's and Forge's.
-            for (String namespace : new String[] {"c", "forge"}) {
-                all.add(TagKey.create(Registries.BLOCK, new ResourceLocation(namespace, name)));
-            }
-        }
-        this.tags = List.copyOf(all);
+        this.tags = BlockLists.tags("stations/" + id, common);
     }
 
     /** The station's id, and the name of its config key ({@code <id>_blocks}) and its own tag ({@code stations/<id>}). */
@@ -176,26 +164,5 @@ public enum StationBlocks {
 
     private static boolean listed(StationBlocks station, Block block) {
         return Boolean.TRUE.equals(VanillaConfig.stationBlock(station.id, BuiltInRegistries.BLOCK.getKey(block)));
-    }
-
-    /**
-     * The player's list for one station as the config writes it: ids to add, {@code !}ids to leave out, separated by commas or
-     * spaces. Lower case; what is no id is reported and left out.
-     */
-    public static Set<String> parse(String station, String value) {
-        Set<String> ids = new HashSet<>();
-        for (String part : value.split("[,\\s]+")) {
-            String entry = part.trim().toLowerCase(Locale.ROOT);
-            if (entry.isEmpty()) {
-                continue;
-            }
-            String id = entry.startsWith("!") ? entry.substring(1) : entry;
-            if (ResourceLocation.tryParse(id) == null || !id.contains(":")) {
-                HandsOnVanilla.LOGGER.warn("{}_blocks: {} is no block id (namespace:path), left out", station, entry);
-                continue;
-            }
-            ids.add(entry);
-        }
-        return Set.copyOf(ids);
     }
 }

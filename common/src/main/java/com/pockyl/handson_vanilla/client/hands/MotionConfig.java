@@ -80,6 +80,12 @@ public final class MotionConfig {
         }
     }
 
+    /**
+     * Per kind of {@link HandBlocks}, the player's list of other mods' blocks ({@code <kind>_blocks}); made at loading, so they
+     * come after the switches, which a player looks for first.
+     */
+    private static java.util.Map<HandBlocks, Option<IdList>> blocks = java.util.Map.of();
+
     private static Path path;
     private static Set<String> skipped = Set.of();
 
@@ -123,6 +129,41 @@ public final class MotionConfig {
         }
     }
 
+    /** A player's list of block ids, written back as it is read. */
+    record IdList(Set<String> ids) {
+        @Override
+        public String toString() {
+            return String.join(", ", ids.stream().sorted().toList());
+        }
+    }
+
+    private static java.util.Map<HandBlocks, Option<IdList>> blockLists() {
+        java.util.Map<HandBlocks, Option<IdList>> lists = new java.util.EnumMap<>(HandBlocks.class);
+        for (HandBlocks kind : HandBlocks.values()) {
+            String key = kind.id() + "_blocks";
+            String what = kind == HandBlocks.values()[0]
+                    ? "other mods' chests that get the animation too, by id, divided by commas (mymod:oak_chest); an id with ! in"
+                    + " front (!mymod:oak_chest) leaves that block to the game. Most are found by themselves: blocks made from"
+                    + " vanilla's that work as vanilla's, those in the tag handson_vanilla:hands/chest (a datapack can fill it) or"
+                    + " in the tags mods share (c:chests, forge:chests...). The same for the other kinds below."
+                    : "the same for " + switch (kind) {
+                        case CHISELED_BOOKSHELF -> "chiseled bookshelves";
+                        case JUKEBOX -> "jukeboxes";
+                        case DOOR -> "doors, trapdoors and fence gates";
+                        default -> kind.id() + "s";
+                    } + ".";
+            lists.put(kind, add(new Option<>(key, new IdList(Set.of()), value -> new IdList(
+                    com.pockyl.handson_vanilla.client.BlockLists.parse(key, value)), what)));
+        }
+        return java.util.Map.copyOf(lists);
+    }
+
+    /** The player's list of blocks for {@code kind}: ids to add and {@code !}ids to leave to the game. */
+    static Set<String> blocks(HandBlocks kind) {
+        Option<IdList> list = blocks.get(kind);
+        return list == null ? Set.of() : list.get().ids();
+    }
+
     private static <T> Option<T> add(Option<T> option) {
         OPTIONS.add(option);
         return option;
@@ -143,8 +184,11 @@ public final class MotionConfig {
     }
 
     public static void load(Path dir) {
-        // The switches of the kinds are options too.
+        // The switches of the kinds are options too, and the lists after them.
         Kind.values();
+        if (blocks.isEmpty()) {
+            blocks = blockLists();
+        }
         path = dir.resolve(FILE);
         if (Files.exists(path)) {
             Properties values = new Properties();

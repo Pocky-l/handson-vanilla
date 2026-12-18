@@ -11,9 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.AbstractChestBlock;
 import net.minecraft.world.level.block.BarrelBlock;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -111,24 +109,25 @@ final class ChestHands {
         WorldHooks.holdSounds(() -> MotionConfig.isOn(Kind.CHESTS), SoundEvents.CHEST_OPEN, SoundEvents.CHEST_CLOSE,
                 SoundEvents.ENDER_CHEST_OPEN, SoundEvents.ENDER_CHEST_CLOSE, SoundEvents.BARREL_OPEN, SoundEvents.BARREL_CLOSE,
                 SoundEvents.SHULKER_BOX_OPEN, SoundEvents.SHULKER_BOX_CLOSE);
-        BlockHands.onClick(state -> isLidded(state.getBlock()) || state.getBlock() instanceof BarrelBlock, (player, hand, hit, state) -> {
+        BlockHands.onClick(state -> isLidded(state) || HandBlocks.BARREL.is(state), (player, hand, hit, state) -> {
             BlockPos pos = hit.getBlockPos();
             if (!isBlocked(player.level(), pos, state) && open(player, hand, pos, state, hit.getLocation())) {
                 BlockHands.clicked(pos);
             }
         });
-        WorldHooks.onBlockEvent(state -> isLidded(state.getBlock()), (level, pos, state, type, data) -> {
+        WorldHooks.onBlockEvent(ChestHands::isLidded, (level, pos, state, type, data) -> {
             if (type == OPEN_COUNT) {
                 changed(level, pos, state, data > 0);
             }
         });
-        WorldHooks.onBlockChange((before, now) -> before.getBlock() instanceof BarrelBlock && now.is(before.getBlock())
+        WorldHooks.onBlockChange((before, now) -> HandBlocks.BARREL.is(before) && now.is(before.getBlock())
                 && before.getValue(BarrelBlock.OPEN) != now.getValue(BarrelBlock.OPEN),
                 (level, pos, before, now) -> changed(level, pos, before, now.getValue(BarrelBlock.OPEN)));
     }
 
-    private static boolean isLidded(Block block) {
-        return block instanceof ChestBlock || block instanceof EnderChestBlock || block instanceof ShulkerBoxBlock;
+    /** A chest of any wood, an ender chest or a shulker box: the server tells of its lid by a block event. */
+    private static boolean isLidded(BlockState state) {
+        return HandBlocks.CHEST.is(state) || state.getBlock() instanceof ShulkerBoxBlock;
     }
 
     /** Whether it does not open, as far as the client can tell: a block or a cat on it. */
@@ -138,7 +137,7 @@ final class ChestHands {
                     && box.getAnimationStatus() == ShulkerBoxBlockEntity.AnimationStatus.CLOSED
                     && !level.noCollision(Shulker.getProgressDeltaAabb(state.getValue(ShulkerBoxBlock.FACING), 0.0F, 0.5F).move(pos).deflate(1.0E-6));
         }
-        if (state.getBlock() instanceof ChestBlock) {
+        if (HandBlocks.CHEST.is(state) && !(state.getBlock() instanceof EnderChestBlock)) {
             BlockPos other = other(pos, state);
             return ChestBlock.isChestBlockedAt(level, pos) || other != null && ChestBlock.isChestBlockedAt(level, other);
         }
@@ -147,7 +146,7 @@ final class ChestHands {
 
     /** The other half of a double chest; null when there is none. */
     private static BlockPos other(BlockPos pos, BlockState state) {
-        return state.getBlock() instanceof ChestBlock && state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+        return HandBlocks.CHEST.is(state) && state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
                 ? pos.relative(ChestBlock.getConnectedDirection(state)) : null;
     }
 
@@ -221,7 +220,7 @@ final class ChestHands {
         }
         // Behind a screen the view keeps still. The lid waits for the hand: its event, or for a barrel its look.
         // A chest's lid takes its time to fall, so it is let go before the hand is there to meet it; a barrel's is shut at once.
-        String until = clip.equals("lid_shut") && opened.state.getBlock() instanceof BarrelBlock ? "there" : TOUCH;
+        String until = clip.equals("lid_shut") && HandBlocks.BARREL.is(opened.state) ? "there" : TOUCH;
         motion.camera(0.0F).moves(grip.way).sounds(until).look(opened.pos, state -> drawn, until);
         BlockPos other = other(opened.pos, opened.state);
         if (other != null) {
@@ -240,7 +239,7 @@ final class ChestHands {
     private static Grip grip(Opened opened, boolean opens) {
         Vec3 middle = Vec3.atCenterOf(opened.pos);
         Vec3 from = opened.player().position().subtract(middle);
-        if (opened.state.getBlock() instanceof AbstractChestBlock) {
+        if (HandBlocks.CHEST.is(opened.state)) {
             return chest(opened, middle, from, opens);
         }
         if (opened.state.getBlock() instanceof ShulkerBoxBlock) {

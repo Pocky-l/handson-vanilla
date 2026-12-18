@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Blocks;
 
+import com.pockyl.handson_vanilla.client.BlockLists;
 import com.pockyl.handson_vanilla.client.StationBlocks;
 
 import java.util.Set;
@@ -38,7 +39,7 @@ public final class StationBlockTests {
                 tag("c", "player_workstations/crafting_tables"))), "the crafting table listens to the shared tags mods use");
         helper.assertTrue(StationBlocks.FURNACE.tags().containsAll(Set.of(tag("c", "furnaces"), tag("forge", "furnaces"))),
                 "the furnace listens to the shared furnaces tags");
-        helper.assertTrue(StationBlocks.parse("furnace", "quark:deepslate_furnace, !Lolmfv:Stone_Furnace  bad, also bad")
+        helper.assertTrue(BlockLists.parse("furnace_blocks", "quark:deepslate_furnace, !Lolmfv:Stone_Furnace  bad, also bad")
                 .equals(Set.of("quark:deepslate_furnace", "!lolmfv:stone_furnace")), "the list keeps ids and !ids, lower case");
         helper.succeed();
     }
