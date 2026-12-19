@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.5.0+26.4.1] - Unreleased
+## [1.5.0+26.4.1] - 2026-12-20
 - Minecraft 26.4.1 on [NeoForge](https://neoforged.net) and [Fabric](https://fabricmc.net): everything of 1.5.0+26.3, every station, the recipe books,
   the hand animations and the keys and "+" of [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) at the stations.
 - Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.28+26.4.1; on Fabric [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api).
