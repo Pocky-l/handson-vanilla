@@ -2,7 +2,6 @@ package com.pockyl.handson_vanilla.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BannerPattern;
@@ -31,7 +30,7 @@ final class BannerPaint {
     private static final int BAND = 4;
     private static final Identifier TEXTURE = HandsOnVanilla.id("dynamic/loom_paint");
     private static final Map<Identifier, NativeImage> PATTERNS = new HashMap<>();
-    private static DynamicTexture canvas;
+    private static PaintedTexture canvas;
 
     /** The pixels to paint, in the brush's order: column and row in the banner texture. */
     private final List<int[]> order = new ArrayList<>();
@@ -77,7 +76,7 @@ final class BannerPaint {
         if (to <= painted || pattern == null || canvas == null) {
             return;
         }
-        NativeImage pixels = canvas.getPixels();
+        NativeImage pixels = canvas.pixels();
         for (int i = painted; i < to; i++) {
             int[] at = order.get(i);
             pixels.setPixel(at[0], at[1], pattern.getPixel(at[0], at[1]));
@@ -105,10 +104,9 @@ final class BannerPaint {
 
     private static NativeImage canvas() {
         if (canvas == null) {
-            canvas = new DynamicTexture(TEXTURE::toString, 64, 64, true);
-            Minecraft.getInstance().getTextureManager().register(TEXTURE, canvas);
+            canvas = new PaintedTexture(TEXTURE, new NativeImage(64, 64, true));
         }
-        return canvas.getPixels();
+        return canvas.pixels();
     }
 
     /** Vanilla's (or a pack's) pattern texture, read once. */

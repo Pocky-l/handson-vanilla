@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.5.0+26.4.1] - Unreleased
+- Minecraft 26.4.1 on [NeoForge](https://neoforged.net) and [Fabric](https://fabricmc.net): everything of 1.5.0+26.3, every station, the recipe books,
+  the hand animations and the keys and "+" of [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) at the stations.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.28+26.4.1; on Fabric [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api).
+- NeoForge has only beta builds for 26.4.1 so far: this file needs NeoForge 26.4.1.3-beta or newer.
+
+### Not on 26.4.1 yet
+- [EMI](https://www.curseforge.com/minecraft/mc-mods/emi), [Polymorph](https://www.curseforge.com/minecraft/mc-mods/polymorph),
+  [FastWorkbench](https://www.curseforge.com/minecraft/mc-mods/fastworkbench) and [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses):
+  they have no build for 26.4.1.
+
 ## [1.5.0+26.3] - 2026-12-18
 - Other mods' crafting tables, furnaces and workstations of other woods and stones are worked by hand too.
 - A smithing table of another wood keeps its own look at the station: the hammer hangs over its side and strikes as on vanilla's.

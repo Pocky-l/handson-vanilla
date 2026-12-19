@@ -189,7 +189,7 @@ final class BrewingStandBehavior implements StationBehavior {
         for (int i = 0; i < seenBottles.length; i++) {
             ItemStack bottle = view.state().getItem(SlotRef.of(BOTTLES, i));
             if (seenBottles[i].isEmpty() && !bottle.isEmpty()) {
-                StationHands.play(view, SoundEvents.GLASS_HIT, BOTTLE_NODES[i], 0.4F, 1.6F + 0.2F * StationHands.random(view));
+                StationHands.play(view, BlockSounds.GLASS_HIT, BOTTLE_NODES[i], 0.4F, 1.6F + 0.2F * StationHands.random(view));
             }
             seenBottles[i] = bottle.copy();
         }
@@ -211,7 +211,7 @@ final class BrewingStandBehavior implements StationBehavior {
                 if (view.layFromHand(hand, FUEL, 1) > 0) {
                     view.spawnParticles(DiegesisParticles.DUST, new Vector3f(palm).add(0.0F, -0.5F, 0.0F), new Vector3f(0.0F, -6.0F, 0.0F),
                             1.2F, 6, POWDER_COLOR);
-                    StationHands.play(view, SoundEvents.SAND_HIT, FUEL, 0.3F, 1.5F + 0.2F * StationHands.random(view));
+                    StationHands.play(view, BlockSounds.SAND_HIT, FUEL, 0.3F, 1.5F + 0.2F * StationHands.random(view));
                     view.feelHand(hand, HandFeel.TICK, 0.6F);
                 }
             }

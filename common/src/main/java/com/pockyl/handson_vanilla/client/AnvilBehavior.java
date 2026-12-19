@@ -235,7 +235,7 @@ final class AnvilBehavior implements StationBehavior {
     public void tick(StationView view) {
         watch.tick(view, (node, change) -> {
             if (change > 0) {
-                StationHands.play(view, SoundEvents.ANVIL_PLACE, node, 0.08F, 1.7F + 0.2F * StationHands.random(view));
+                StationHands.play(view, BlockSounds.ANVIL_PLACE, node, 0.08F, 1.7F + 0.2F * StationHands.random(view));
             } else {
                 StationHands.play(view, SoundEvents.ITEM_FRAME_REMOVE_ITEM, node, 0.3F, 0.9F + 0.2F * StationHands.random(view));
             }
@@ -408,7 +408,7 @@ final class AnvilBehavior implements StationBehavior {
         AnvilSound.mute(view.pos());
         take(view);
         knock(view);
-        StationHands.play(view, SoundEvents.ANVIL_PLACE, LEFT, 0.45F, 1.15F);
+        StationHands.play(view, BlockSounds.ANVIL_PLACE, LEFT, 0.45F, 1.15F);
     }
 
     /** A blow by hand that does not yet finish the work: sparks and a ring as hard as it was, the piece jumps. */
@@ -419,7 +419,7 @@ final class AnvilBehavior implements StationBehavior {
         // Not held by the other hand, the piece jumps about under the blow.
         float jump = hammerInHand.held() ? 0.35F : 0.8F;
         view.node(LEFT).ifPresent(node -> node.shake(jump * strength, 0.12F));
-        StationHands.play(view, SoundEvents.ANVIL_PLACE, LEFT, 0.12F + 0.25F * strength, 1.3F);
+        StationHands.play(view, BlockSounds.ANVIL_PLACE, LEFT, 0.12F + 0.25F * strength, 1.3F);
         StationHands.swing();
     }
 

@@ -3,6 +3,7 @@ package com.pockyl.handson_vanilla.client;
 import com.pockyl.diegesis.impl.client.render.SceneDraw;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -199,8 +200,8 @@ final class OpenBook {
      * turned), the other the right one (the spread's right page, to go over next).
      */
     static float[] flipAngles(float flip, float rest) {
-        float first = Mth.clamp(Mth.frac(flip + 0.25F) * 1.6F - 0.3F, 0.0F, 1.0F);
-        float second = Mth.clamp(Mth.frac(flip + 0.75F) * 1.6F - 0.3F, 0.0F, 1.0F);
+        float first = Clamp.clamp(Mth.frac(flip + 0.25F) * 1.6F - 0.3F, 0.0F, 1.0F);
+        float second = Clamp.clamp(Mth.frac(flip + 0.75F) * 1.6F - 0.3F, 0.0F, 1.0F);
         float one = rest - rest * 2.0F * first;
         float two = rest - rest * 2.0F * second;
         float phase = Mth.frac(flip);
@@ -493,7 +494,7 @@ final class OpenBook {
             stops[i] = !curved ? i * PAGE_WIDE : i <= GUTTER_STEPS ? GUTTER * i / GUTTER_STEPS : PAGE_WIDE;
         }
         float half = PAGE_HIGH / 2.0F;
-        int a8 = Math.round(255.0F * Mth.clamp(alpha, 0.0F, 1.0F));
+        int a8 = Math.round(255.0F * Clamp.clamp(alpha, 0.0F, 1.0F));
         for (int i = 0; i < steps; i++) {
             Vector3f from = alongSheet(open, angle, lift, curved, stops[i]);
             Vector3f to = alongSheet(open, angle, lift, curved, stops[i + 1]);
@@ -648,7 +649,7 @@ final class OpenBook {
             this.poseStack = poseStack;
             this.buffers = buffers;
             this.light = light;
-            this.ink = Mth.clamp(ink, 0.0F, 1.0F);
+            this.ink = Clamp.clamp(ink, 0.0F, 1.0F);
             this.wide = wide;
             this.high = high;
             white = SceneDraw.blockSprite(WHITE);
@@ -669,7 +670,7 @@ final class OpenBook {
         }
 
         void text(FormattedCharSequence text, float x, float y, int rgb, float alpha) {
-            int a = Math.round(255.0F * Mth.clamp(alpha * ink, 0.0F, 1.0F));
+            int a = Math.round(255.0F * Clamp.clamp(alpha * ink, 0.0F, 1.0F));
             if (a < 4) {
                 return;
             }
@@ -703,7 +704,7 @@ final class OpenBook {
          * {@code rim} round its strokes, as glow-ink writing has; drawn over the plain ink, raised by {@code rise} units.
          */
         void brightText(FormattedCharSequence text, float x, float y, float scale, int rgb, int rim, float alpha, float rise) {
-            float strength = Mth.clamp(alpha, 0.0F, 1.0F) * ink;
+            float strength = Clamp.clamp(alpha, 0.0F, 1.0F) * ink;
             if (strength < 0.02F) {
                 return;
             }
@@ -732,7 +733,7 @@ final class OpenBook {
         /** A part ({@code u0..v1}) of a texture at full light over the writing, tinted {@code rgb}: a drawing's line awake. */
         void brightSprite(Identifier texture, float x, float y, float wide, float high, float u0, float v0, float u1, float v1,
                 int rgb, float alpha) {
-            int a = Math.round(255.0F * Mth.clamp(alpha, 0.0F, 1.0F));
+            int a = Math.round(255.0F * Clamp.clamp(alpha, 0.0F, 1.0F));
             if (a < 4) {
                 return;
             }
@@ -742,7 +743,7 @@ final class OpenBook {
 
         /** A flat colour at full light, over the writing: a spark's ray. */
         void brightRect(float x, float y, float width, float height, int rgb, float alpha) {
-            int a = Math.round(255.0F * Mth.clamp(alpha, 0.0F, 1.0F));
+            int a = Math.round(255.0F * Clamp.clamp(alpha, 0.0F, 1.0F));
             if (a < 4) {
                 return;
             }
@@ -762,7 +763,7 @@ final class OpenBook {
         /** The top left part {@code u1} x {@code v1} of a texture, as {@link #sprite}. */
         void sprite(Identifier texture, float x, float y, float wide, float high, float u1, float v1, int rgb, float alpha,
                 boolean bright) {
-            int a = Math.round(255.0F * Mth.clamp(alpha, 0.0F, 1.0F));
+            int a = Math.round(255.0F * Clamp.clamp(alpha, 0.0F, 1.0F));
             quad(buffers.getBuffer(RenderTypes.text(texture)), x, y, x + wide, y + high, bright ? INK_LIFT * 1.2F : MARK_LIFT,
                     a << 24 | rgb & 0xFFFFFF, 0.0F, u1, 0.0F, v1, true, bright ? LightCoordsUtil.FULL_BRIGHT : light);
         }
@@ -770,7 +771,7 @@ final class OpenBook {
         /** Text drawn as the HUD draws the experience level: a black edge round it, then the colour. */
         void outlined(String text, float x, float y, int rgb, float alpha) {
             FormattedCharSequence line = Component.literal(text).getVisualOrderText();
-            int a = Math.round(255.0F * Mth.clamp(alpha * ink, 0.0F, 1.0F));
+            int a = Math.round(255.0F * Clamp.clamp(alpha * ink, 0.0F, 1.0F));
             if (a < 4) {
                 return;
             }
@@ -814,7 +815,7 @@ final class OpenBook {
 
         /** An item as in a GUI, faded by {@code alpha} as well as the ink. */
         void item(Level level, ItemStack stack, float x, float y, float size, float alpha) {
-            float ink = this.ink * Mth.clamp(alpha, 0.0F, 1.0F);
+            float ink = this.ink * Clamp.clamp(alpha, 0.0F, 1.0F);
             if (stack.isEmpty() || ink <= 0.02F) {
                 return;
             }

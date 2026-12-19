@@ -1,5 +1,6 @@
 package com.pockyl.handson_vanilla.client;
 
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -297,7 +298,7 @@ final class GrindstoneBehavior implements StationBehavior {
         crankFeltIn -= dt;
         if (speed > CRANK_SLOWEST && crankFeltIn <= 0.0F) {
             crankFeltIn = CRANK_FEEL_EVERY;
-            view.feelHand(cranking, HandFeel.GRIND, Mth.clamp(speed / CRANK_FULL, 0.2F, 1.0F) * (makes ? 1.0F : 0.5F));
+            view.feelHand(cranking, HandFeel.GRIND, Clamp.clamp(speed / CRANK_FULL, 0.2F, 1.0F) * (makes ? 1.0F : 0.5F));
         }
         if (makes && speed > CRANK_SLOWEST && sparksIn <= 0.0F) {
             sparksIn = SPARKS_EVERY;

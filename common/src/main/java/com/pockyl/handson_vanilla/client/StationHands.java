@@ -64,7 +64,7 @@ final class StationHands {
 
     /** Whether the key leaves the station: Escape or the inventory key. */
     static boolean leaves(int keyCode, int scanCode) {
-        return keyCode == InputConstants.KEY_ESCAPE || Minecraft.getInstance().options.keyInventory.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0));
+        return keyCode == InputConstants.KEY_ESCAPE || Minecraft.getInstance().options.keyInventory.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0, false));
     }
 
     /** The arm moves as the hand works; only this client sees it, nothing is sent. */

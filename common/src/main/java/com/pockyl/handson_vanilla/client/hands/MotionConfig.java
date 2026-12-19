@@ -1,9 +1,9 @@
 package com.pockyl.handson_vanilla.client.hands;
 
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.pockyl.diegesis.api.client.motion.OtherAnimationMods;
@@ -179,7 +179,7 @@ public final class MotionConfig {
             if (Double.isNaN(value)) {
                 throw new IllegalArgumentException(text);
             }
-            return Mth.clamp(value, least, most);
+            return Clamp.clamp(value, least, most);
         }, what));
     }
 

@@ -1,6 +1,7 @@
 package com.pockyl.handson_vanilla.client;
 
 import com.pockyl.diegesis.impl.client.render.SceneDraw;
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.client.Minecraft;
@@ -199,7 +200,7 @@ final class FurnaceBehavior implements StationBehavior {
             }
             return;
         }
-        doors = net.minecraft.util.Mth.clamp(doors + (opening ? dt : -dt) / DOOR_SECONDS, 0.0F, 1.0F);
+        doors = Clamp.clamp(doors + (opening ? dt : -dt) / DOOR_SECONDS, 0.0F, 1.0F);
         float eased = doors * doors * (3.0F - 2.0F * doors);
         for (FurnaceKind.Leaf leaf : kind.leaves()) {
             view.node(leaf.node()).ifPresent(node -> {
@@ -285,7 +286,7 @@ final class FurnaceBehavior implements StationBehavior {
 
     /** Something came into a slot. */
     private void arrived(StationView view, String slot) {
-        play(view, SoundEvents.STONE_HIT, slot, 0.3F, 1.1F + 0.2F * random(view));
+        play(view, BlockSounds.STONE_HIT, slot, 0.3F, 1.1F + 0.2F * random(view));
         if (FUEL.equals(slot)) {
             flare(view);
         }

@@ -41,7 +41,7 @@ public final class HandsOnVanillaFabricClient implements ClientModInitializer {
         Event<ScreenEvents.AfterExtract> afterRender = ScreenEvents.afterExtract(screen);
         afterRender.addPhaseOrdering(BEFORE_VIEWERS, Event.DEFAULT_PHASE);
         afterRender.addPhaseOrdering(Event.DEFAULT_PHASE, AFTER_VIEWERS);
-        afterRender.register(BEFORE_VIEWERS, (shown, graphics, mouseX, mouseY, partialTick) -> {
+        afterRender.register(BEFORE_VIEWERS, (shown, graphics) -> {
             float offset = ViewerSlide.offset(shown);
             if (offset > 0.5F) {
                 graphics.pose().pushMatrix();
@@ -49,7 +49,7 @@ public final class HandsOnVanillaFabricClient implements ClientModInitializer {
                 slid = true;
             }
         });
-        afterRender.register(AFTER_VIEWERS, (shown, graphics, mouseX, mouseY, partialTick) -> {
+        afterRender.register(AFTER_VIEWERS, (shown, graphics) -> {
             if (slid) {
                 slid = false;
                 graphics.pose().popMatrix();

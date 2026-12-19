@@ -82,8 +82,10 @@ final class EasyMagicReroll {
     }
 
     private static Bridge bridge(AbstractContainerMenu menu) {
+        // Easy Magic for Minecraft 26.4 names its menu CustomEnchantmentMenu; the members are the same.
         if (menu == null || !menu.getClass().getName().equals(MENU)
-                && !menu.getClass().getName().equals(COMMON + "world.inventory.ModEnchantmentMenu")) {
+                && !menu.getClass().getName().equals(COMMON + "world.inventory.ModEnchantmentMenu")
+                && !menu.getClass().getName().equals(COMMON + "world.inventory.CustomEnchantmentMenu")) {
             return null;
         }
         if (!looked) {

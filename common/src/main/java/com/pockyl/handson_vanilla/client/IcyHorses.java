@@ -388,7 +388,7 @@ public final class IcyHorses {
     /** Whether the key pressed is its key for the player's own inventory (from the horse's, as on its screen). */
     static boolean riderKey(int keyCode, int scanCode) {
         return riderMapping() instanceof net.minecraft.client.KeyMapping key
-                && key.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0));
+                && key.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0, false));
     }
 
     private static Object riderMapping() {
@@ -398,7 +398,7 @@ public final class IcyHorses {
     /** Whether the key pressed is its key for the hitched cart's menu. */
     static boolean cartKey(int keyCode, int scanCode) {
         return CART_KEY instanceof net.minecraft.client.KeyMapping key
-                && key.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0));
+                && key.matches(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0, false));
     }
 
     /** Its rider tab's tooltip on the horse's screen, with its key: "Open player inventory (I)". */

@@ -4,6 +4,7 @@ import com.pockyl.diegesis.impl.client.render.SceneDraw;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.util.LightCoordsUtil;
@@ -147,9 +148,9 @@ final class CartographyTableBehavior implements StationBehavior {
             if (change > 0) {
                 ItemStack put = stack(view, node.equals(MAP) ? MAP_SLOT : EXTRA_SLOT);
                 if (put.is(Items.GLASS_PANE)) {
-                    StationHands.play(view, SoundEvents.GLASS_PLACE, node, 0.15F, 1.4F);
+                    StationHands.play(view, BlockSounds.GLASS_PLACE, node, 0.15F, 1.4F);
                 } else {
-                    StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, node, 0.25F, 1.3F + 0.2F * StationHands.random(view));
+                    StationHands.play(view, SoundEvents.BOOK_PAGE_TURN.value(), node, 0.25F, 1.3F + 0.2F * StationHands.random(view));
                 }
                 checkIn = SETTLE;
             } else {
@@ -221,15 +222,15 @@ final class CartographyTableBehavior implements StationBehavior {
             Vector3fc at = view.node(MAP).map(node -> node.definition().transform().pos()).orElse(new Vector3f());
             if (working == Kind.LOCK) {
                 // The pane settles on the map: a clink, and light runs across the glass.
-                StationHands.play(view, SoundEvents.GLASS_HIT, MAP, 0.35F, 1.6F + 0.2F * StationHands.random(view));
+                StationHands.play(view, BlockSounds.GLASS_HIT, MAP, 0.35F, 1.6F + 0.2F * StationHands.random(view));
                 view.spawnParticles(DiegesisParticles.GLINT, new Vector3f(at.x() + 2.0F, at.y() + 0.4F, at.z() + 2.0F),
                         new Vector3f(-9.0F, 0.0F, -9.0F), 0.8F, 8, GLINT);
             } else {
-                StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, MAP, 0.35F, 0.9F + 0.2F * StationHands.random(view));
+                StationHands.play(view, SoundEvents.BOOK_PAGE_TURN.value(), MAP, 0.35F, 0.9F + 0.2F * StationHands.random(view));
             }
         }
         if (working == Kind.COPY && t < DRAW && view.level().getRandom().nextFloat() < 0.5F) {
-            float line = Mth.clamp(t / DRAW, 0.0F, 1.0F);
+            float line = Clamp.clamp(t / DRAW, 0.0F, 1.0F);
             view.node(EXTRA).ifPresent(node -> {
                 Vector3fc at = node.definition().transform().pos();
                 // The line being drawn runs from the far edge of the copy towards the camera.
@@ -320,7 +321,7 @@ final class CartographyTableBehavior implements StationBehavior {
             StationHands.play(view, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, EXTRA, 0.6F, 1.0F + 0.1F * StationHands.random(view));
         } else {
             view.node(EXTRA).ifPresent(node -> node.hopTo(MAP_FROM_EXTRA.x(), MAP_FROM_EXTRA.y(), MAP_FROM_EXTRA.z(), HOP_HEIGHT, HOP));
-            StationHands.play(view, kind == Kind.LOCK ? SoundEvents.GLASS_PLACE : SoundEvents.BOOK_PAGE_TURN, EXTRA, 0.2F, 1.3F);
+            StationHands.play(view, kind == Kind.LOCK ? BlockSounds.GLASS_PLACE : SoundEvents.BOOK_PAGE_TURN.value(), EXTRA, 0.2F, 1.3F);
             if (kind == Kind.ZOOM) {
                 StationHands.play(view, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, MAP, 0.45F, 1.15F);
             }
@@ -393,7 +394,7 @@ final class CartographyTableBehavior implements StationBehavior {
             return false;
         }
         access.pressButton(amount > 0.0 ? ATLAS_BACK : ATLAS_ON);
-        StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, MAP, 0.25F, 1.3F + 0.2F * StationHands.random(view));
+        StationHands.play(view, SoundEvents.BOOK_PAGE_TURN.value(), MAP, 0.25F, 1.3F + 0.2F * StationHands.random(view));
         return true;
     }
 
@@ -429,7 +430,7 @@ final class CartographyTableBehavior implements StationBehavior {
         float t = worked();
         if (working == Kind.ZOOM && landed) {
             // The paper under it spreads out round the picture: the sheet grows to the zoomed size, the picture shrinks to half.
-            float g = HoveringResult.outCubic(Mth.clamp((t - HOP) / SPREAD, 0.0F, 1.0F));
+            float g = HoveringResult.outCubic(Clamp.clamp((t - HOP) / SPREAD, 0.0F, 1.0F));
             float size = Mth.lerp(g, LYING, WIDER);
             float picture = Mth.lerp(g, 1.0F, 0.5F);
             blankSheet(size, poseStack, buffers, light);
@@ -454,7 +455,7 @@ final class CartographyTableBehavior implements StationBehavior {
         if (!map.is(Items.FILLED_MAP)) {
             return;
         }
-        float drawn = Mth.clamp(t / DRAW, 0.0F, 1.0F);
+        float drawn = Clamp.clamp(t / DRAW, 0.0F, 1.0F);
         poseStack.pushPose();
         // Over the empty map lying there, so its icon does not show through the copy.
         poseStack.translate(0.0F, 0.45F, 0.0F);
@@ -561,7 +562,7 @@ final class CartographyTableBehavior implements StationBehavior {
             // As a map held in the hand, with the player's marker; a frame's map hides it.
             net.minecraft.client.renderer.state.MapRenderState state = new net.minecraft.client.renderer.state.MapRenderState();
             Minecraft.getInstance().getMapRenderer().extractRenderState(id, data, state);
-            Minecraft.getInstance().getMapRenderer().render(state, poseStack, buffers.submits(), false, light);
+            Minecraft.getInstance().getMapRenderer().submit(state, poseStack, buffers.submits(), false, light);
             poseStack.popPose();
         }
         if (glass || data != null && data.locked) {

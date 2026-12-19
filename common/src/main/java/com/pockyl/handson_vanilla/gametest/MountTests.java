@@ -72,7 +72,7 @@ public final class MountTests {
         helper.assertTrue(MountCompat.menuChange(player, horse, full) != null, "one place more gives way");
         SimpleContainer horseInventory = new SimpleContainer(1);
         HorseInventoryMenu plain = new HorseInventoryMenu(7, player.getInventory(), horseInventory, horse, 0);
-        plain.slots.add(new Slot(horseInventory, 0, 8, 54));
+        plain.slots.add(new Slot(horseInventory, 0, 8, 54, Slot.Section.CONTAINER));
         helper.assertTrue(MountCompat.menuChange(player, horse, plain) != null, "a plain slot past the chest gives way");
         helper.assertTrue(MountCompat.menuChange(player, horse, player.inventoryMenu) != null, "another menu gives way");
         helper.succeed();
@@ -86,7 +86,7 @@ public final class MountTests {
 
     /** A place another mod adds: a slot of its own kind. */
     private static Slot place(Container container, int index) {
-        return new Slot(container, index, 8, 54) {
+        return new Slot(container, index, 8, 54, Slot.Section.CONTAINER) {
             @Override
             public int getMaxStackSize() {
                 return 1;

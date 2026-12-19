@@ -2,6 +2,7 @@ package com.pockyl.handson_vanilla.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import com.pockyl.diegesis.api.client.SceneBuffers;
 import net.minecraft.util.Mth;
@@ -69,7 +70,7 @@ public final class WorldBooks {
         poseStack.rotate(Axis.ZP.rotationDegrees(80.0F));
         float open = (Mth.sin(time * 0.02F) * 0.1F + 1.25F) * opened;
         double far = Minecraft.getInstance().gameRenderer.mainCamera().position().distanceTo(Vec3.atCenterOf(pos));
-        runes = RUNES_ALPHA * (float) Mth.clamp((RUNES_FAR - far) / (RUNES_FAR - RUNES_NEAR), 0.0, 1.0);
+        runes = RUNES_ALPHA * (float) Clamp.clamp((RUNES_FAR - far) / (RUNES_FAR - RUNES_NEAR), 0.0, 1.0);
         // Every page vanilla's flip turns is a page turned: the book shows the spread it has come to, going on or back.
         TABLE_BOOK.jumpTo(OpenBook.flipTurns(flip));
         float[] sheets = OpenBook.flipAngles(flip, open);

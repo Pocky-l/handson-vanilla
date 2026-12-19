@@ -1,5 +1,6 @@
 package com.pockyl.handson_vanilla.client;
 
+import com.pockyl.handson_vanilla.Clamp;
 import com.pockyl.handson_vanilla.RecipeParts;
 import com.pockyl.diegesis.impl.client.render.SceneDraw;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -431,7 +432,7 @@ final class RecipeBook implements NodePainter {
 
     private static float[] kept() {
         if (kept == null) {
-            kept = new float[] {Mth.clamp(number(PLACE_KEYS[0], 1.0F), SIZE_LEAST, SIZE_MOST), number(PLACE_KEYS[1], 0.0F),
+            kept = new float[] {Clamp.clamp(number(PLACE_KEYS[0], 1.0F), SIZE_LEAST, SIZE_MOST), number(PLACE_KEYS[1], 0.0F),
                     number(PLACE_KEYS[2], 0.0F)};
         }
         return kept;
@@ -747,7 +748,7 @@ final class RecipeBook implements NodePainter {
         Entry pick = keptPick == null ? null : listedVariant(keptPick);
         picked = pick != null ? pick : entries.isEmpty() ? null : entries.get(0);
         Integer keptPage = PAGES.get(memoryKey());
-        page = Mth.clamp(keptPage != null ? keptPage : pick != null ? placeIndex(pick) / PER_PAGE : 0, 0, pages() - 1);
+        page = Clamp.clamp(keptPage != null ? keptPage : pick != null ? placeIndex(pick) / PER_PAGE : 0, 0, pages() - 1);
     }
 
     /** The variant on the list whose page has {@code key}; null when the list does not hold it. */
@@ -766,7 +767,7 @@ final class RecipeBook implements NodePainter {
     private static void sound(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
         float loud = volume * VanillaConfig.soundVolume();
         if (loud > 0.0F) {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, loud));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(sound), pitch, loud));
         }
     }
 
@@ -816,7 +817,7 @@ final class RecipeBook implements NodePainter {
             return 1.0F;
         }
         // Over the last three quarters of the way in, and gone in the first part of the way back: far off it would be a speck.
-        float t = Mth.clamp((DiegesisClient.arrival() - APPEAR_FROM) / (1.0F - APPEAR_FROM), 0.0F, 1.0F);
+        float t = Clamp.clamp((DiegesisClient.arrival() - APPEAR_FROM) / (1.0F - APPEAR_FROM), 0.0F, 1.0F);
         return t * t * (3.0F - 2.0F * t);
     }
 
@@ -875,7 +876,7 @@ final class RecipeBook implements NodePainter {
             return;
         }
         lastTurnSound = now;
-        sound(SoundEvents.BOOK_PAGE_TURN, 1.0F, quick ? 0.35F : 0.6F);
+        sound(SoundEvents.BOOK_PAGE_TURN.value(), 1.0F, quick ? 0.35F : 0.6F);
     }
 
     /** What the player has made changed (a serving, a dish): the stars on the page follow once the server tells the new numbers. */
@@ -1265,12 +1266,12 @@ final class RecipeBook implements NodePainter {
         if (rest != null) {
             // Mostly shut, then down to its place; mostly up from it, then open: the two run into each other, so it answers at once.
             float down = !wanted && open <= LIE_OVERLAP ? 1.0F : 0.0F;
-            lie = Mth.clamp(lie + Math.signum(down - lie) * dt / LIE_TIME, 0.0F, 1.0F);
+            lie = Clamp.clamp(lie + Math.signum(down - lie) * dt / LIE_TIME, 0.0F, 1.0F);
         }
         if (opening && open <= 0.0F) {
             turnSound();
         }
-        open = Mth.clamp(open + (opening ? dt : -dt) / OPEN_TIME, 0.0F, 1.0F);
+        open = Clamp.clamp(open + (opening ? dt : -dt) / OPEN_TIME, 0.0F, 1.0F);
         flip = Math.min(1.0F, flip + dt / flipTime);
         // Grows and opens where it hangs, breathing a little.
         float eased = eased();
@@ -1554,7 +1555,7 @@ final class RecipeBook implements NodePainter {
             float fromX = taken.x() + taken.grabX() * taken.size() - stayX;
             float fromY = taken.y() + taken.grabY() * taken.size() - stayY;
             float along = ((handX - stayX) * fromX + (handY - stayY) * fromY) / Math.max(1.0E-4F, fromX * fromX + fromY * fromY);
-            size = Mth.clamp(taken.size() * along, SIZE_LEAST, SIZE_MOST);
+            size = Clamp.clamp(taken.size() * along, SIZE_LEAST, SIZE_MOST);
             x = stayX + taken.cornerX() * HALF_WIDE * size;
             y = stayY + taken.cornerY() * HALF_HIGH * size;
         } else {
@@ -1588,8 +1589,8 @@ final class RecipeBook implements NodePainter {
 
     /** The place kept within the reach of its own: a part of the book's width and height from where it hangs. */
     private static float[] limited(float size, float x, float y) {
-        return new float[] {size, Mth.clamp(x, -MOVE_WIDE * 2.0F * HALF_WIDE, MOVE_WIDE * 2.0F * HALF_WIDE),
-                Mth.clamp(y, -MOVE_HIGH * 2.0F * HALF_HIGH, MOVE_HIGH * 2.0F * HALF_HIGH)};
+        return new float[] {size, Clamp.clamp(x, -MOVE_WIDE * 2.0F * HALF_WIDE, MOVE_WIDE * 2.0F * HALF_WIDE),
+                Clamp.clamp(y, -MOVE_HIGH * 2.0F * HALF_HIGH, MOVE_HIGH * 2.0F * HALF_HIGH)};
     }
 
     /**
@@ -1814,7 +1815,7 @@ final class RecipeBook implements NodePainter {
         place[0] = shownSize;
         place[1] = shownX;
         place[2] = shownY;
-        sound(SoundEvents.BOOK_PAGE_TURN, 1.3F, 0.35F);
+        sound(SoundEvents.BOOK_PAGE_TURN.value(), 1.3F, 0.35F);
     }
 
     /** The player let the book go: it settles where it is, and the place is kept for the next time. */

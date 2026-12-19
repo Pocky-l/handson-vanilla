@@ -1,5 +1,6 @@
 package com.pockyl.handson_vanilla.client.hands;
 
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -265,7 +266,7 @@ final class ChestHands {
         Direction front = opened.state.getValue(HorizontalDirectionalBlock.FACING);
         Vec3 out = normal(front);
         Vec3 across = normal(front.getClockWise());
-        double side = Mth.clamp(opened.at.subtract(middle).dot(across), -0.28, 0.28);
+        double side = Clamp.clamp(opened.at.subtract(middle).dot(across), -0.28, 0.28);
         Vec3 floor = middle.add(across.scale(side)).add(0.0, -0.5, 0.0);
         boolean behind = from.dot(out) < -0.3;
         if (behind && opens) {

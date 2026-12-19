@@ -1,7 +1,7 @@
 package com.pockyl.handson_vanilla.client.hands;
 
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -34,7 +34,7 @@ public record DoorSwing(Vec3 hinge, Vec3 axis, double turn, Vec3 slide) {
             Vec3 to = now.getCenter().subtract(hinge);
             Vec3 axis = from.cross(to);
             if (axis.length() > 0.02) {
-                return new DoorSwing(hinge, axis.normalize(), Math.acos(Mth.clamp(from.normalize().dot(to.normalize()), -1.0, 1.0)), Vec3.ZERO);
+                return new DoorSwing(hinge, axis.normalize(), Math.acos(Clamp.clamp(from.normalize().dot(to.normalize()), -1.0, 1.0)), Vec3.ZERO);
             }
         }
         return new DoorSwing(Vec3.ZERO, Vec3.ZERO, way.length(), way.normalize());

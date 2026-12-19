@@ -3,6 +3,7 @@ package com.pockyl.handson_vanilla.client;
 import com.pockyl.diegesis.impl.client.render.SceneDraw;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import com.pockyl.diegesis.api.client.SceneBuffers;
@@ -190,7 +191,7 @@ final class StonecutterBehavior implements StationBehavior {
     public void tick(StationView view) {
         watch.tick(view, (node, change) -> {
             if (change > 0) {
-                StationHands.play(view, SoundEvents.STONE_HIT, INPUT, 0.3F, 1.1F + 0.2F * StationHands.random(view));
+                StationHands.play(view, BlockSounds.STONE_HIT, INPUT, 0.3F, 1.1F + 0.2F * StationHands.random(view));
             } else {
                 StationHands.play(view, SoundEvents.ITEM_FRAME_REMOVE_ITEM, INPUT, 0.3F, 0.9F + 0.2F * StationHands.random(view));
             }
@@ -262,7 +263,7 @@ final class StonecutterBehavior implements StationBehavior {
     /** Nothing to cut this page from, or no room for the pieces: the stone on the slab shakes, the saw only whirs. */
     private static void refuse(StationView view) {
         view.node(INPUT).ifPresent(node -> node.shake(0.3F, 0.2F));
-        StationHands.play(view, SoundEvents.UI_STONECUTTER_SELECT_RECIPE, INPUT, 0.3F, 0.6F);
+        StationHands.play(view, SoundEvents.UI_STONECUTTER_SELECT_RECIPE.value(), INPUT, 0.3F, 0.6F);
     }
 
     /** The first inventory slot holding the stone a recipe takes, the hotbar first; -1 when there is none. */
@@ -375,7 +376,7 @@ final class StonecutterBehavior implements StationBehavior {
                     view.node(INPUT).ifPresent(node -> node.scaleTo(WORN, pass));
                 }
                 float rise = bites > 1 ? (float) bitten / (bites - 1) : 0.0F;
-                StationHands.play(view, SoundEvents.STONE_HIT, INPUT, bitten == 0 ? 0.35F : 0.3F,
+                StationHands.play(view, BlockSounds.STONE_HIT, INPUT, bitten == 0 ? 0.35F : 0.3F,
                         0.8F + 0.3F * rise + 0.1F * StationHands.random(view));
                 bitten++;
             }
@@ -423,7 +424,7 @@ final class StonecutterBehavior implements StationBehavior {
         float before = popTime;
         popTime += dt;
         if (before < POP && popTime >= POP) {
-            StationHands.play(view, SoundEvents.STONE_HIT, CUT_OUT, 0.2F, 1.5F + 0.2F * StationHands.random(view));
+            StationHands.play(view, BlockSounds.STONE_HIT, CUT_OUT, 0.2F, 1.5F + 0.2F * StationHands.random(view));
         }
         if (before < POP + LIE && popTime >= POP + LIE) {
             float[] pile = pile();
@@ -532,7 +533,7 @@ final class StonecutterBehavior implements StationBehavior {
         stone(view, at[0] - rest[0] + (random.nextFloat() * 2.0F - 1.0F) * shake, at[1] - rest[1] + (random.nextFloat() * 2.0F - 1.0F) * shake);
         if (speed > 0.0F) {
             if (bitten == 0) {
-                StationHands.play(view, SoundEvents.STONE_HIT, INPUT, 0.35F, 0.8F + 0.1F * StationHands.random(view));
+                StationHands.play(view, BlockSounds.STONE_HIT, INPUT, 0.35F, 0.8F + 0.1F * StationHands.random(view));
                 bitten = 1;
             }
             dustIn -= dt;
@@ -541,7 +542,7 @@ final class StonecutterBehavior implements StationBehavior {
                 dust(view, cutStone, at[0], at[1]);
             }
             if (by != null) {
-                view.feelHand(by, HandFeel.GRIND, Mth.clamp(speed / PUSH_FULL, 0.3F, 1.0F));
+                view.feelHand(by, HandFeel.GRIND, Clamp.clamp(speed / PUSH_FULL, 0.3F, 1.0F));
             }
         }
         if (pushedAlong <= PASS_TO + 0.01F) {
@@ -589,7 +590,7 @@ final class StonecutterBehavior implements StationBehavior {
     }
 
     private static float ease(float t) {
-        float c = Mth.clamp(t, 0.0F, 1.0F);
+        float c = Clamp.clamp(t, 0.0F, 1.0F);
         return c * c * (3.0F - 2.0F * c);
     }
 

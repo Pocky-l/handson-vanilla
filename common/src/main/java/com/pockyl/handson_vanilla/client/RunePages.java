@@ -1,5 +1,6 @@
 package com.pockyl.handson_vanilla.client;
 
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -156,7 +157,7 @@ final class RunePages {
             MagicInk.drawing(canvas, texture, figure.x(), figure.y(), figure.wide(), figure.high(), u1, v1, INK, alpha * 0.85F,
                     drawingAwake(page * 4 + f, time), time, figure.key());
         }
-        int rule = Math.round(255.0F * Mth.clamp(alpha * 0.8F, 0.0F, 1.0F)) << 24 | INK;
+        int rule = Math.round(255.0F * Clamp.clamp(alpha * 0.8F, 0.0F, 1.0F)) << 24 | INK;
         for (Rule line : written.rules()) {
             canvas.rect(line.x(), line.y(), line.wide(), line.high(), OpenBook.MARK_LIFT, rule);
         }
@@ -303,7 +304,7 @@ final class RunePages {
     }
 
     private static float smooth(float t) {
-        float c = Mth.clamp(t, 0.0F, 1.0F);
+        float c = Clamp.clamp(t, 0.0F, 1.0F);
         return c * c * (3.0F - 2.0F * c);
     }
 

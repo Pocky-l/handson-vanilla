@@ -1,5 +1,6 @@
 package com.pockyl.handson_vanilla.client;
 
+import com.pockyl.handson_vanilla.Clamp;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -90,7 +91,7 @@ final class HandHammer {
             return 0.0F;
         }
         armed = false;
-        float strength = Mth.clamp(speed / FULL, WEAKEST, 1.0F);
+        float strength = Clamp.clamp(speed / FULL, WEAKEST, 1.0F);
         view.feelHand(HandFeel.KNOCK, strength);
         // The other hand on the work holds it for the blow, and feels it too.
         held = view.trackedHand(InteractionHand.OFF_HAND).map(other -> holds(other, work, reach)).orElse(false);

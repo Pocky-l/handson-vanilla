@@ -172,7 +172,7 @@ final class SmithingTableBehavior implements StationBehavior {
     public void tick(StationView view) {
         watch.tick(view, (node, change) -> {
             if (change > 0) {
-                StationHands.play(view, SoundEvents.ANVIL_PLACE, node, 0.08F, 1.7F + 0.2F * StationHands.random(view));
+                StationHands.play(view, BlockSounds.ANVIL_PLACE, node, 0.08F, 1.7F + 0.2F * StationHands.random(view));
             } else {
                 StationHands.play(view, SoundEvents.ITEM_FRAME_REMOVE_ITEM, node, 0.3F, 0.9F + 0.2F * StationHands.random(view));
             }
@@ -354,7 +354,7 @@ final class SmithingTableBehavior implements StationBehavior {
             view.spawnParticles(DiegesisParticles.GLINT, new Vector3f(at).add(0.0F, 2.0F, 0.0F), new Vector3f(0.0F, 4.0F, 0.0F), 3.0F,
                     GLINTS, glint);
         }
-        StationHands.play(view, SoundEvents.NETHERITE_BLOCK_HIT, BASE, 0.35F, 1.2F);
+        StationHands.play(view, BlockSounds.NETHERITE_BLOCK_HIT, BASE, 0.35F, 1.2F);
         press(view, false, 0.0F);
         view.spawnParticles(DiegesisParticles.SPARK, at, new Vector3f(0.0F, 14.0F, 0.0F), 10.0F, strikeAll ? 20 : 14, SPARK_COLOR);
         view.spawnParticles(DiegesisParticles.SPARK, at, new Vector3f(12.0F, 4.0F, 0.0F), 4.0F, 2, SPARK_COLOR);

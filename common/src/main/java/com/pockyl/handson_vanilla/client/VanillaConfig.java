@@ -1,6 +1,6 @@
 package com.pockyl.handson_vanilla.client;
 
-import net.minecraft.util.Mth;
+import com.pockyl.handson_vanilla.Clamp;
 
 import com.pockyl.handson_vanilla.HandsOnVanilla;
 
@@ -113,7 +113,7 @@ public final class VanillaConfig {
             bookRecipes = "auto";
         }
         try {
-            soundVolume = Mth.clamp(Float.parseFloat(values.getProperty("sound_volume", Float.toString(soundVolume)).trim()), 0.0F, 1.0F);
+            soundVolume = Clamp.clamp(Float.parseFloat(values.getProperty("sound_volume", Float.toString(soundVolume)).trim()), 0.0F, 1.0F);
         } catch (NumberFormatException exception) {
             HandsOnVanilla.LOGGER.warn("sound_volume in {} is no number, using 1", path);
             soundVolume = 1.0F;

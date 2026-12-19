@@ -1,6 +1,7 @@
 package com.pockyl.handson_vanilla.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.EnchantmentNames;
@@ -326,7 +327,7 @@ final class EnchantingTableBehavior implements StationBehavior {
             // On only, never back as over the table: at the station every page that goes over is a new one.
             idleFlipTarget += 1 + flipRandom.nextInt(2);
         }
-        float pull = Mth.clamp((idleFlipTarget - idleFlip) * 0.4F, -0.2F, 0.2F);
+        float pull = Clamp.clamp((idleFlipTarget - idleFlip) * 0.4F, -0.2F, 0.2F);
         idleFlipSpeed += (pull - idleFlipSpeed) * 0.9F;
         idleFlip += idleFlipSpeed;
         watch.tick(view, (node, change) -> {
@@ -368,7 +369,7 @@ final class EnchantingTableBehavior implements StationBehavior {
         for (int i = sounds.size() - 1; i >= 0; i--) {
             float[] sound = sounds.get(i);
             if (clock >= sound[0]) {
-                StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, BOOK, 0.3F, sound[1]);
+                StationHands.play(view, SoundEvents.BOOK_PAGE_TURN.value(), BOOK, 0.3F, sound[1]);
                 sounds.remove(i);
             }
         }
@@ -396,7 +397,7 @@ final class EnchantingTableBehavior implements StationBehavior {
             offersWaiting = false;
             book.turnTo(book.spread() + 1, true);
             offersSpread = book.spread();
-            StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, BOOK, 0.35F, 1.0F + 0.2F * StationHands.random(view));
+            StationHands.play(view, SoundEvents.BOOK_PAGE_TURN.value(), BOOK, 0.35F, 1.0F + 0.2F * StationHands.random(view));
         }
         boolean shown = offersShown();
         if (shown && !wasShown) {
@@ -486,7 +487,7 @@ final class EnchantingTableBehavior implements StationBehavior {
         }
         access.pressButton(EasyMagicReroll.BUTTON);
         StationHands.swing();
-        StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, BOOK, 0.5F, 1.1F);
+        StationHands.play(view, SoundEvents.BOOK_PAGE_TURN.value(), BOOK, 0.5F, 1.1F);
     }
 
     /**
@@ -554,7 +555,7 @@ final class EnchantingTableBehavior implements StationBehavior {
         book.turnTo(book.spread() + 1, false);
         offersSpread = book.spread();
         offersWaiting = false;
-        StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, BOOK, 0.35F, 1.0F + 0.2F * StationHands.random(view));
+        StationHands.play(view, SoundEvents.BOOK_PAGE_TURN.value(), BOOK, 0.35F, 1.0F + 0.2F * StationHands.random(view));
     }
 
     /**
@@ -754,7 +755,7 @@ final class EnchantingTableBehavior implements StationBehavior {
         streamCarry = 0.0F;
         streamRow = row;
         streamStart = clock;
-        StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, BOOK, 0.4F, 0.7F);
+        StationHands.play(view, SoundEvents.BOOK_PAGE_TURN.value(), BOOK, 0.4F, 0.7F);
         return true;
     }
 
@@ -979,7 +980,7 @@ final class EnchantingTableBehavior implements StationBehavior {
         Vector3f at = table.getTranslation(new Vector3f()).lerp(read.getTranslation(new Vector3f()), k);
         Quaternionf turn = table.getNormalizedRotation(new Quaternionf()).slerp(read.getNormalizedRotation(new Quaternionf()), k);
         int light = k < 0.5F ? tableLight : LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(readLight), LIT), LightCoordsUtil.sky(readLight));
-        float ink = Mth.clamp((k - 0.6F) / 0.4F, 0.0F, 1.0F);
+        float ink = Clamp.clamp((k - 0.6F) / 0.4F, 0.0F, 1.0F);
         // Over the linear glide, not the eased one: the eased one leaves the table too quickly for the cross-fade to be seen.
         // The table's book in the world is this one too: nothing to hand over from.
         float own = 1.0F;
@@ -1059,14 +1060,14 @@ final class EnchantingTableBehavior implements StationBehavior {
                     boolean pressed = n == streamRow;
                     float since = clock - landedAt;
                     float now = RunePages.now();
-                    float written = MagicInk.write(canvas, runes[n].getString(), RIGHT_X, top + 4.0F, scale, lit ? HOVER_INK : INK,
+                    float written = MagicInk.write(canvas, runes[n].getString(Integer.MAX_VALUE), RIGHT_X, top + 4.0F, scale, lit ? HOVER_INK : INK,
                             alpha, now, (index, count, out) -> offerLetter(row, index, count, resting, lit, pressed, out));
                     float strength = resting ? Math.max(0.0F, 1.0F - since / FLARE) : 0.0F;
                     if (lit) {
                         strength = Math.max(strength, HOVER_GLOW);
                     }
                     if (pressed) {
-                        strength = Math.max(strength, 1.0F - Mth.clamp((clock - streamStart) / STREAM_TIME, 0.0F, 1.0F));
+                        strength = Math.max(strength, 1.0F - Clamp.clamp((clock - streamStart) / STREAM_TIME, 0.0F, 1.0F));
                     }
                     MagicInk.sparks(canvas, 0x0FFE5L + row * 7919L + offersKey, now, RIGHT_X - 2.0F, top, RIGHT_X + written + 2.0F,
                             top + 13.0F, strength * shown, lit ? 3 : 4);
@@ -1160,8 +1161,8 @@ final class EnchantingTableBehavior implements StationBehavior {
             if (clock >= breaks) {
                 out[0] = 0.0F;
             } else {
-                out[1] = Math.max(out[1], Mth.clamp((clock - streamStart) / 0.12F, 0.0F, 1.0F));
-                out[2] = Math.max(out[2], Mth.clamp(1.0F - (breaks - clock) / 0.15F, 0.0F, 1.0F));
+                out[1] = Math.max(out[1], Clamp.clamp((clock - streamStart) / 0.12F, 0.0F, 1.0F));
+                out[2] = Math.max(out[2], Clamp.clamp(1.0F - (breaks - clock) / 0.15F, 0.0F, 1.0F));
             }
         }
     }

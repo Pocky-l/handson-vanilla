@@ -237,7 +237,7 @@ final class CraftingTableBehavior implements StationBehavior {
 
     private void craftSound(StationView view) {
         play(view, SoundEvents.ITEM_PICKUP, HandsOnVanillaClient.RESULT, 0.3F, 0.55F + 0.1F * random(view));
-        play(view, SoundEvents.WOOD_HIT, HandsOnVanillaClient.RESULT, 0.25F, 0.9F + 0.1F * random(view));
+        play(view, BlockSounds.WOOD_HIT, HandsOnVanillaClient.RESULT, 0.25F, 0.9F + 0.1F * random(view));
     }
 
     private void remember(StationView view) {

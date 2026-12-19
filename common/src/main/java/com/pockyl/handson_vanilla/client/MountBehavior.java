@@ -678,7 +678,7 @@ final class MountBehavior implements StationBehavior {
                 view.playEntityGesture(gesture(animal, "armor_on"));
             } else if (!dressed && wasDressed) {
                 view.playEntityGesture(gesture(animal, "unburdened"));
-                StationHands.play(view, animal instanceof Llama ? SoundEvents.WOOL_BREAK : SoundEvents.ARMOR_EQUIP_IRON.value(), ARMOR, 0.6F,
+                StationHands.play(view, animal instanceof Llama ? BlockSounds.WOOL_BREAK : SoundEvents.ARMOR_EQUIP_IRON.value(), ARMOR, 0.6F,
                         0.9F);
             }
         }
@@ -911,7 +911,7 @@ final class MountBehavior implements StationBehavior {
 
     private static void clickSound() {
         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                SoundEvents.UI_BUTTON_CLICK, 1.0F, 0.25F));
     }
 
     /**

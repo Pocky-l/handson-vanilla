@@ -1,5 +1,6 @@
 package com.pockyl.handson_vanilla.client;
 
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Style;
@@ -46,7 +47,7 @@ final class MagicInk {
     }
 
     static int mix(int a, int b, float k) {
-        float c = Mth.clamp(k, 0.0F, 1.0F);
+        float c = Clamp.clamp(k, 0.0F, 1.0F);
         int r = Math.round(Mth.lerp(c, a >> 16 & 0xFF, b >> 16 & 0xFF));
         int g = Math.round(Mth.lerp(c, a >> 8 & 0xFF, b >> 8 & 0xFF));
         int bl = Math.round(Mth.lerp(c, a & 0xFF, b & 0xFF));
@@ -77,8 +78,8 @@ final class MagicInk {
                 state[1] = 0.0F;
                 state[2] = 0.0F;
                 look.at(i, count, state);
-                float kept = Mth.clamp(state[0], 0.0F, 1.0F);
-                float awake = Mth.clamp(state[1], 0.0F, 1.0F);
+                float kept = Clamp.clamp(state[0], 0.0F, 1.0F);
+                float awake = Clamp.clamp(state[1], 0.0F, 1.0F);
                 if (kept > 0.0F && awake < 1.0F) {
                     canvas.text(letter, at, y, scale, ink, alpha * kept * (1.0F - awake));
                 }

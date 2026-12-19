@@ -50,7 +50,7 @@ configurations {
 dependencies {
     // Minecraft 26.x is unobfuscated: Diegesis runs in the development environment as it is, mixins included.
     implementation "com.pockyl.diegesis:neoforge:${diegesis_version}"
-    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${jei_minecraft_version}-common-api:${jei_version}"
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {

@@ -9,9 +9,9 @@ neoForge {
     neoFormVersion = neo_form_version
 }
 
-// Minecraft 26.3: EMI has no build above 1.21.1, so its plugin, its mixin and the sidebar that draws EMI at a station are
+// Minecraft 26.4.1: EMI has no build above 1.21.1, so its plugin, its mixin and the sidebar that draws EMI at a station are
 // left out of the build (the sources stay, and the loader projects leave out the same files). They are also left out of
-// handson_vanilla.mixins.json. FastWorkbench has no 26.3 build: its result handler goes too.
+// handson_vanilla.mixins.json. FastWorkbench has no 26.x build: its result handler goes too.
 ext.compatSources = [
         'com/pockyl/handson_vanilla/client/FastBenchResult.java',
         'com/pockyl/handson_vanilla/compat/emi/**',
@@ -25,7 +25,7 @@ dependencies {
     compileOnly "com.pockyl.diegesis:common:${diegesis_version}"
     compileOnly 'org.spongepowered:mixin:0.8.5'
     // JEI: an old API on purpose, so that a call older JEI builds lack fails the build, not the game.
-    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${jei_minecraft_version}-common-api:${jei_version}"
 }
 
 configurations {

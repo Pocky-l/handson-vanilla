@@ -1,8 +1,7 @@
 package com.pockyl.handson_vanilla.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -46,7 +45,7 @@ final class PageDrawings {
     }
 
     private static final Identifier[] IDS = new Identifier[SLOTS];
-    private static final DynamicTexture[] TEXTURES = new DynamicTexture[SLOTS];
+    private static final PaintedTexture[] TEXTURES = new PaintedTexture[SLOTS];
     private static final long[] KEYS = new long[SLOTS];
     private static final long[] USED = new long[SLOTS];
     private static long uses;
@@ -63,7 +62,7 @@ final class PageDrawings {
 
     /** The pixels a figure {@code units} wide takes, at most a whole texture. */
     static int pixels(float units) {
-        return Mth.clamp(Math.round(units * PIXELS_A_UNIT), 8, SIZE);
+        return Clamp.clamp(Math.round(units * PIXELS_A_UNIT), 8, SIZE);
     }
 
     /**
@@ -84,8 +83,7 @@ final class PageDrawings {
         }
         NativeImage image = draw(key, shape, wide, high);
         if (TEXTURES[oldest] == null) {
-            TEXTURES[oldest] = new DynamicTexture(IDS[oldest]::toString, image);
-            Minecraft.getInstance().getTextureManager().register(IDS[oldest], TEXTURES[oldest]);
+            TEXTURES[oldest] = new PaintedTexture(IDS[oldest], image);
         } else {
             TEXTURES[oldest].setPixels(image);
             TEXTURES[oldest].upload();
@@ -448,8 +446,8 @@ final class PageDrawings {
         int stride = Math.max(4, (s.w - 8) / count);
         for (int i = 0; i < count; i++) {
             chain.add(new int[] {x, y});
-            x = Mth.clamp(x + stride / 2 + random.nextInt(stride), 3, s.w - 4);
-            y = Mth.clamp(y + random.nextInt(Math.max(1, s.h / 3)) - s.h / 6, top, s.h - 4);
+            x = Clamp.clamp(x + stride / 2 + random.nextInt(stride), 3, s.w - 4);
+            y = Clamp.clamp(y + random.nextInt(Math.max(1, s.h / 3)) - s.h / 6, top, s.h - 4);
         }
         for (int i = 1; i < chain.size(); i++) {
             s.line(chain.get(i - 1)[0], chain.get(i - 1)[1], chain.get(i)[0], chain.get(i)[1]);

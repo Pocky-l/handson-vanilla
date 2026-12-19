@@ -4,6 +4,7 @@ import com.pockyl.diegesis.impl.client.render.SceneDraw;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
@@ -304,7 +305,7 @@ final class LecternBehavior implements StationBehavior {
         if (menu == null) {
             return;
         }
-        int page = Mth.clamp(target, 0, pageCount() - 1);
+        int page = Clamp.clamp(target, 0, pageCount() - 1);
         if (turn) {
             book.turnTo(page / 2, false);
         }
@@ -326,7 +327,7 @@ final class LecternBehavior implements StationBehavior {
     }
 
     private void turnBy(int spreads) {
-        int to = Mth.clamp(book.spread() + spreads, 0, spreads() - 1);
+        int to = Clamp.clamp(book.spread() + spreads, 0, spreads() - 1);
         if (to != book.spread()) {
             request(2 * to, true);
         }
@@ -384,7 +385,7 @@ final class LecternBehavior implements StationBehavior {
                 if (outer && to >= 0 && to < spreads()) {
                     pageTaken[i] = way;
                     view.feelHand(hand, HandFeel.POP, 0.5F);
-                    StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, NODE, 0.15F, 1.4F);
+                    StationHands.play(view, SoundEvents.BOOK_PAGE_TURN.value(), NODE, 0.15F, 1.4F);
                 }
                 continue;
             }
@@ -526,7 +527,7 @@ final class LecternBehavior implements StationBehavior {
     /** The lectern's own book until the reader comes; then, early in the camera's flight, this one fades in over it. */
     private static float own(StationView view) {
         float arrival = view.isFocused() ? DiegesisClient.arrival() : 0.0F;
-        float handOff = Mth.clamp(arrival / HAND_OFF, 0.0F, 1.0F);
+        float handOff = Clamp.clamp(arrival / HAND_OFF, 0.0F, 1.0F);
         return handOff * handOff * (3.0F - 2.0F * handOff);
     }
 

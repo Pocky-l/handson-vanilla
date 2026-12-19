@@ -4,6 +4,7 @@ import com.pockyl.diegesis.impl.client.render.SceneDraw;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.LightCoordsUtil;
 import com.pockyl.diegesis.api.client.SceneBuffers;
@@ -166,7 +167,7 @@ final class HoveringResult {
     }
 
     static float outCubic(float t) {
-        float c = 1.0F - Mth.clamp(t, 0.0F, 1.0F);
+        float c = 1.0F - Clamp.clamp(t, 0.0F, 1.0F);
         return 1.0F - c * c * c;
     }
 }

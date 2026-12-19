@@ -4,6 +4,7 @@ import com.pockyl.diegesis.impl.client.render.SceneDraw;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.math.Axis;
+import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -221,11 +222,11 @@ final class LoomBehavior implements StationBehavior {
                 if (BANNER.equals(node)) {
                     // A banner laid on the loom unrolls on the frame with a soft wool sound.
                     unfurlAt = clock;
-                    StationHands.play(view, SoundEvents.WOOL_PLACE, RESULT, 0.35F, 1.1F + 0.2F * StationHands.random(view));
+                    StationHands.play(view, BlockSounds.WOOL_PLACE, RESULT, 0.35F, 1.1F + 0.2F * StationHands.random(view));
                 } else if (DYE.equals(node)) {
                     splashDye(view);
                 } else if (PATTERN.equals(node)) {
-                    StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, node, 0.3F, 1.3F + 0.2F * StationHands.random(view));
+                    StationHands.play(view, SoundEvents.BOOK_PAGE_TURN.value(), node, 0.3F, 1.3F + 0.2F * StationHands.random(view));
                 }
             } else {
                 StationHands.play(view, SoundEvents.ITEM_FRAME_REMOVE_ITEM, node, 0.3F, 0.9F + 0.2F * StationHands.random(view));
@@ -249,7 +250,7 @@ final class LoomBehavior implements StationBehavior {
     }
 
     private static int rgb(DyeColor color) {
-        return 0xFF000000 | color.getTextureDiffuseColor();
+        return 0xFF000000 | net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick(color);
     }
 
     /** How many layers a banner bears. */
@@ -287,7 +288,7 @@ final class LoomBehavior implements StationBehavior {
             previewShownKey = preview;
             previewShown = 0.0F;
         }
-        previewShown = Mth.clamp(previewShown + (shows ? dt : -dt) / PREVIEW_IN, 0.0F, 1.0F);
+        previewShown = Clamp.clamp(previewShown + (shows ? dt : -dt) / PREVIEW_IN, 0.0F, 1.0F);
         LoomMenu loom = loom(view);
         ItemStack result = loom == null ? ItemStack.EMPTY : loom.getSlot(RESULT_SLOT).getItem();
         boolean standing = !result.isEmpty() && pass < 0.0F;
@@ -348,7 +349,7 @@ final class LoomBehavior implements StationBehavior {
         if (pass < 0.0F || paintTime <= 0.0F) {
             return pass < 0.0F ? 0.0F : pass >= DIP + TRAVEL ? 1.0F : 0.0F;
         }
-        return Mth.clamp((pass - DIP - TRAVEL) / paintTime, 0.0F, 1.0F);
+        return Clamp.clamp((pass - DIP - TRAVEL) / paintTime, 0.0F, 1.0F);
     }
 
     /**
@@ -416,7 +417,7 @@ final class LoomBehavior implements StationBehavior {
             return;
         }
         // The vanilla screen plays the select sound itself when a pattern is clicked.
-        StationHands.play(view, SoundEvents.UI_LOOM_SELECT_PATTERN, RESULT, 0.3F, 1.0F);
+        StationHands.play(view, SoundEvents.UI_LOOM_SELECT_PATTERN.value(), RESULT, 0.3F, 1.0F);
         DyeColor color = dye.getOrDefault(DataComponents.DYE, DyeColor.WHITE);
         dustColor = rgb(color);
         pass = 0.0F;
@@ -429,7 +430,7 @@ final class LoomBehavior implements StationBehavior {
         weaveLayer = Pair.of(loom.getSelectablePatterns().get(index), color);
         // The brush paints the pattern's own pixels: the more there is to paint, the longer, within bounds.
         boolean painting = paint.begin(weaveLayer.getFirst());
-        paintTime = painting ? Mth.clamp(PAINT_LEAST + paint.size() / PAINT_PIXELS, PAINT_LEAST, PAINT_MOST) : 0.0F;
+        paintTime = painting ? Clamp.clamp(PAINT_LEAST + paint.size() / PAINT_PIXELS, PAINT_LEAST, PAINT_MOST) : 0.0F;
         work = DIP + TRAVEL + paintTime + LIFT;
         view.node(RESULT).ifPresent(node -> node.shake(0.15F, 0.2F));
         StationHands.swing();
@@ -547,7 +548,7 @@ final class LoomBehavior implements StationBehavior {
             return;
         }
         poke = 1.0F;
-        StationHands.play(view, SoundEvents.WOOL_HIT, RESULT, 0.35F, 0.9F + 0.2F * StationHands.random(view));
+        StationHands.play(view, BlockSounds.WOOL_HIT, RESULT, 0.35F, 0.9F + 0.2F * StationHands.random(view));
     }
 
     /**
@@ -675,7 +676,7 @@ final class LoomBehavior implements StationBehavior {
             flag.xRot = 0.0F;
             flag.y = -32.0F;
             // Laid on the loom, it unrolls from its upper edge towards the camera.
-            float unrolled = Mth.clamp((clock - unfurlAt) / UNFURL, 0.0F, 1.0F);
+            float unrolled = Clamp.clamp((clock - unfurlAt) / UNFURL, 0.0F, 1.0F);
             flag.yScale = weaving || standing ? 1.0F : Math.max(0.02F, 1.0F - (1.0F - unrolled) * (1.0F - unrolled) * (1.0F - unrolled));
             patterns(poseStack, buffers, lit, flag, base, shown.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY));
             if (weaving && weaveLayer != null && paintedPart() > 0.0F) {
@@ -718,7 +719,7 @@ final class LoomBehavior implements StationBehavior {
             net.minecraft.client.resources.model.sprite.SpriteId id, DyeColor colour) {
         TextureAtlasSprite sprite = Minecraft.getInstance().getAtlasManager().get(id);
         flag.render(poseStack, sprite.wrap(buffers.getBuffer(RenderTypes.bannerPattern(sprite.atlasLocation()))), light,
-                OverlayTexture.NO_OVERLAY, colour.getTextureDiffuseColor());
+                OverlayTexture.NO_OVERLAY, net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick(colour));
     }
 
     /**
@@ -747,7 +748,7 @@ final class LoomBehavior implements StationBehavior {
             tip = brushTip(view);
             flick = 12.0F * Mth.sin(clock * 30.0F);
         } else {
-            float t = Mth.clamp((pass - DIP - TRAVEL - paintTime) / LIFT, 0.0F, 1.0F);
+            float t = Clamp.clamp((pass - DIP - TRAVEL - paintTime) / LIFT, 0.0F, 1.0F);
             float[] last = paint.brushAt(1.0F);
             Vector3f from = last == null ? onCloth : clothPoint(last[0], last[1], -2.0F - BRUSH_OFF);
             tip = from.add(0.0F, 2.0F * t, -2.0F * t);
