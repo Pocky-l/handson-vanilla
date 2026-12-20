@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.5.1+26.4.1] - Unreleased
+## [1.5.1+26.4.1] - 2026-12-20
 ### Added
 - Also runs on Minecraft 26.4, on NeoForge 26.4.0.34-beta or newer and on Fabric with Fabric API 0.169.4 or newer.
 
