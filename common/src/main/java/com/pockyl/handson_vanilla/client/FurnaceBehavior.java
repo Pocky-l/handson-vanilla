@@ -161,8 +161,9 @@ final class FurnaceBehavior implements StationBehavior {
     @Override
     public void onMenuOpened(StationView view) {
         remember(view);
-        if (RecipeChoice.available()) {
-            // As Polymorph's furnace screen does while it is open: its server then tells which recipe this furnace keeps.
+        if (PolymorphLink.present()) {
+            // As Polymorph's furnace screen does while it is open: its server then tells which recipe this furnace keeps, at once,
+            // and that answer is also what shows the choices (a server without Polymorph never answers).
             listsAtOpen = PolymorphLink.lists();
             kept = null;
             PolymorphLink.listen(true);
@@ -317,7 +318,7 @@ final class FurnaceBehavior implements StationBehavior {
      * takes it; a choice made here holds until the server has heard it.
      */
     private void choices(StationView view) {
-        if (!listening || view.menu() == null || !view.isFocused()) {
+        if (!listening || !RecipeChoice.available() || view.menu() == null || !view.isFocused()) {
             choice.clear(view);
             choiceInput = null;
             showKept(view, ItemStack.EMPTY);
