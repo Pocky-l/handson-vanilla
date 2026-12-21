@@ -1,5 +1,6 @@
 package com.pockyl.handson_vanilla.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
 import java.lang.reflect.Method;
@@ -21,12 +22,24 @@ public final class PolymorphLink {
     /** The recipe Polymorph's server last named as the open block's choice, and how many of its lists came so far. */
     private static volatile ResourceLocation told;
     private static volatile int lists;
+    /** The connection Polymorph's server last sent a list on: proof that this server has Polymorph and hears a choice. */
+    private static volatile Object heardOn;
 
     private PolymorphLink() {
     }
 
+    /** Whether this client has Polymorph to send a choice with. */
     static boolean present() {
         return sender() != null;
+    }
+
+    /**
+     * Whether the server we play on has Polymorph too: one of its lists came on this connection. A server without it drops the
+     * choice and makes its first recipe, so nothing may be offered there (Polymorph's own buttons do not show there either).
+     */
+    static boolean serverHears() {
+        Object now = Minecraft.getInstance().getConnection();
+        return now != null && now == heardOn;
     }
 
     /** The player's choice, as Polymorph's button at a crafting or smithing table sends it: the server makes that result. */
@@ -72,6 +85,7 @@ public final class PolymorphLink {
         // An empty list names nothing (null): the station keeps what it knew.
         told = selected;
         lists++;
+        heardOn = Minecraft.getInstance().getConnection();
     }
 
     private static boolean send(Method method, Object argument) {

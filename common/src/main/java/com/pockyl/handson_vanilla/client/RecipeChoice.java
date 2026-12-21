@@ -24,7 +24,8 @@ import java.util.Objects;
  * button that lists them. At a station the others lie small beside the result, each as what it makes: a click on one chooses it.
  * The choice goes to the server through Polymorph's own packets ({@link PolymorphLink}), as its buttons send it: the player's at
  * the crafting and smithing tables, where the server remakes the result; the furnace's own at the furnaces, which keep it.
- * Without Polymorph the server always makes its first match, so there is nothing to choose and nothing is shown.
+ * Without Polymorph, on this client or on the server, the server always makes its first match, so there is nothing to choose and
+ * nothing is shown; the server's Polymorph shows itself by the first list it sends on this connection.
  */
 final class RecipeChoice {
     /** As many others as a scene has places for ({@code choice_N} nodes), beside the result. */
@@ -66,9 +67,9 @@ final class RecipeChoice {
         }
     }
 
-    /** Whether Polymorph is there to choose with. */
+    /** Whether Polymorph is there to choose with, on this client and on the server, which alone makes the choice real. */
     static boolean available() {
-        return PolymorphLink.present();
+        return PolymorphLink.present() && PolymorphLink.serverHears();
     }
 
     static String node(int place) {

@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.5.1+1.21.1] - 2026-12-21
+- Fixed: on a server without [Polymorph](https://www.curseforge.com/minecraft/mc-mods/polymorph) the furnace, smoker, blast furnace, crafting and smithing tables no longer offer other recipes that the server cannot make; they show only when the server has Polymorph too.
+
 ## [1.5.0+1.21.1] - 2026-12-18
 - Other mods' crafting tables, furnaces and workstations of other woods and stones are worked by hand too, such as the furnaces of LieOn's [More Furnaces Variants](https://modrinth.com/mod/more-furnace-variants-lieonlion).
 - A smithing table of another wood keeps its own look at the station: the hammer hangs over its side and strikes as on vanilla's.
