@@ -38,9 +38,12 @@ import java.util.Locale;
  */
 final class CraftingBook implements RecipeBook.Source {
     private static final int GRID = 3;
-    /** The recipes the pages were last made from, and those pages: the same recipes give the same list, made once. */
-    private List<CraftingRecipe> madeFrom = List.of();
-    private List<RecipeBook.Page> made = List.of();
+    /**
+     * The recipes the pages were last made from, and those pages: the same recipes give the same list, made
+     * once, also for the next visit to a station.
+     */
+    private static List<CraftingRecipe> madeFrom = List.of();
+    private static List<RecipeBook.Page> made = List.of();
 
     @Override
     public List<RecipeBook.Page> pages(StationView view) {
