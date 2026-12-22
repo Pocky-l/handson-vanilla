@@ -823,7 +823,8 @@ final class OpenBook {
             BakedModel model = renderer.getModel(stack, level, null, 0);
             poseStack.scale(size, -size, model.isGui3d() ? BLOCK_DEPTH : ITEM_DEPTH);
             BakedModel shown = RecipeBook.guiModel.apply(model, poseStack);
-            MultiBufferSource drawn = ink < 1.0F ? DiegesisClient.tinted(buffers, Math.round(255.0F * ink) << 24 | 0xFFFFFF) : buffers;
+            MultiBufferSource plain = PlainIcons.of(buffers);
+            MultiBufferSource drawn = ink < 1.0F ? DiegesisClient.tinted(plain, Math.round(255.0F * ink) << 24 | 0xFFFFFF) : plain;
             renderer.render(stack, ItemDisplayContext.NONE, false, poseStack, drawn, light, OverlayTexture.NO_OVERLAY, shown);
             poseStack.popPose();
         }
