@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.5.1+26.1.2] - 2026-12-22
+- Fixed: with [Easy Anvils](https://www.curseforge.com/minecraft/mc-mods/easy-anvils) you can type `§` at the anvil to colour and style a name, and an item with a coloured name keeps its colours when you repair it.
+
 ## [1.5.0+26.1.2] - 2026-12-18
 - Other mods' crafting tables, furnaces and workstations of other woods and stones are worked by hand too.
 - A smithing table of another wood keeps its own look at the station: the hammer hangs over its side and strikes as on vanilla's.
