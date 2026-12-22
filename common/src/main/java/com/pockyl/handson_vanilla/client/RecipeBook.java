@@ -2633,7 +2633,7 @@ final class RecipeBook implements NodePainter {
             poseStack.scale(size, -size, blockLight ? BLOCK_DEPTH : ITEM_DEPTH);
             // As in the GUI, the flip and the depth leave the normals alone: IconLight lights the faces as the GUI does.
             poseStack.last().normal().set(facing);
-            SceneBuffers lit = IconLight.of(buffers, facing, blockLight);
+            SceneBuffers lit = IconLight.of(PlainIcons.of(buffers), facing, blockLight);
             SceneDraw.item(stack, ItemDisplayContext.GUI, shade, OverlayTexture.NO_OVERLAY, poseStack,
                     faded ? DiegesisClient.tinted(lit, FADED) : lit, station.level(), 0);
             poseStack.popPose();

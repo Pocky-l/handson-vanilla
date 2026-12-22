@@ -822,7 +822,8 @@ final class OpenBook {
             poseStack.translate(x + size / 2.0F, y + size / 2.0F, INK_LIFT);
             boolean blockLight = ItemLook.isGui3d(stack, ItemDisplayContext.GUI, level);
             poseStack.scale(size, -size, blockLight ? BLOCK_DEPTH : ITEM_DEPTH);
-            SceneBuffers drawn = ink < 1.0F ? DiegesisClient.tinted(buffers, Math.round(255.0F * ink) << 24 | 0xFFFFFF) : buffers;
+            SceneBuffers plain = PlainIcons.of(buffers);
+            SceneBuffers drawn = ink < 1.0F ? DiegesisClient.tinted(plain, Math.round(255.0F * ink) << 24 | 0xFFFFFF) : plain;
             SceneDraw.item(stack, ItemDisplayContext.GUI, light, OverlayTexture.NO_OVERLAY, poseStack, drawn, level, 0);
             poseStack.popPose();
         }
