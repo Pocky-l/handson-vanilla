@@ -43,6 +43,7 @@ public final class NeoForgeGameTests {
     private static final List<Test> TESTS = List.of(
             new Test("mod_loads", GameTestHelper::succeed),
             new Test("book_turns", BookTests::bookTurns),
+            new Test("book_matches", BookTests::bookMatches),
             new Test("book_leafing", BookTests::bookLeafing),
             new Test("book_search", BookTests::bookSearch),
             new Test("door_swings", BookTests::doorSwings),

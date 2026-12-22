@@ -3,6 +3,7 @@
 ## [1.5.2+26.4.1] - 2026-12-22
 - Fixed: with [Easy Anvils](https://www.curseforge.com/minecraft/mc-mods/easy-anvils) you can type `§` at the anvil to colour and style a name, and an item with a coloured name keeps its colours when you repair it.
 - Fixed: with [Jacaranda](https://modrinth.com/mod/jacaranda) a rare or enchanted item in the recipe book no longer covers the whole book in purple.
+- Fixed: in big modpacks the game no longer hitches each time you come back to the crafting table or your items change: its recipe book looks again only at the recipes those items go into.
 
 ## [1.5.1+26.4.1] - 2026-12-20
 ### Added
