@@ -33,6 +33,11 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void bookMatches(GameTestHelper helper) {
+        BookTests.bookMatches(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void bookLeafing(GameTestHelper helper) {
         BookTests.bookLeafing(helper);
     }

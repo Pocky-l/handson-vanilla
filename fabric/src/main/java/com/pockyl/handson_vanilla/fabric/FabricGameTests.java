@@ -42,6 +42,11 @@ public final class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void bookMatches(GameTestHelper helper) {
+        BookTests.bookMatches(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void bookLeafing(GameTestHelper helper) {
         BookTests.bookLeafing(helper);
     }
