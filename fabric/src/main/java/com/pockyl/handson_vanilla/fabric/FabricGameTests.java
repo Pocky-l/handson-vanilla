@@ -61,6 +61,7 @@ public final class FabricGameTests implements ModInitializer {
         Map<String, Consumer<GameTestHelper>> tests = new LinkedHashMap<>();
         tests.put("mod_loads", GameTestHelper::succeed);
         tests.put("book_turns", BookTests::bookTurns);
+        tests.put("book_matches", BookTests::bookMatches);
         tests.put("book_leafing", BookTests::bookLeafing);
         tests.put("book_search", BookTests::bookSearch);
         tests.put("door_swings", BookTests::doorSwings);

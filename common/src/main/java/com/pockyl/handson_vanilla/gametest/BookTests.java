@@ -1,8 +1,14 @@
 package com.pockyl.handson_vanilla.gametest;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -10,6 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import com.pockyl.handson_vanilla.BookMath;
+import com.pockyl.handson_vanilla.RecipeMatches;
 import com.pockyl.handson_vanilla.RecipeParts;
 import com.pockyl.handson_vanilla.client.hands.DoorSwing;
 import com.pockyl.handson_vanilla.client.hands.ShelfMath;
@@ -114,6 +121,52 @@ public final class BookTests {
         helper.assertTrue(ShelfMath.differs(0, 0, 16, 16, (x, y) -> 0x00FFFFFF, (x, y) -> 0x00000000) == null, "clear is clear");
         helper.assertTrue(ShelfMath.differs(8, 0, 16, 5, (x, y) -> x < 8 ? 0xFFFFFFFF : 0xFF000000, (x, y) -> 0xFF000000) == null,
                 "only the slot's own pixels count");
+        helper.succeed();
+    }
+
+    /** What can be made, remembered while the inventory changes, is always what matching every recipe anew gives. */
+    public static void bookMatches(GameTestHelper helper) {
+        Random random = new Random(7L);
+        Item[] items = {Items.STICK, Items.OAK_PLANKS, Items.BIRCH_PLANKS, Items.COBBLESTONE, Items.IRON_INGOT, Items.GOLD_INGOT,
+                Items.STRING, Items.REDSTONE, Items.DIAMOND, Items.PAPER};
+        List<List<Ingredient>> recipes = new ArrayList<>();
+        for (int i = 0; i < 300; i++) {
+            Item[] kinds = {items[random.nextInt(items.length)], items[random.nextInt(items.length)], items[random.nextInt(items.length)]};
+            List<Ingredient> needs = new ArrayList<>();
+            for (int need = 1 + random.nextInt(9); need > 0; need--) {
+                // One thing, or a choice of two, as a tag of planks is.
+                needs.add(random.nextBoolean() ? Ingredient.of(kinds[random.nextInt(3)]) : Ingredient.of(kinds[0], kinds[1]));
+            }
+            recipes.add(needs);
+        }
+        RecipeMatches<List<Ingredient>> matches = new RecipeMatches<>(needs -> needs);
+        List<ItemStack> pool = List.of();
+        for (int step = 0; step < 400; step++) {
+            List<ItemStack> next = new ArrayList<>();
+            pool.forEach(stack -> next.add(stack.copy()));
+            Item item = items[random.nextInt(items.length)];
+            ItemStack there = next.stream().filter(stack -> stack.is(item)).findFirst().orElse(null);
+            switch (random.nextInt(4)) {
+                case 0 -> Collections.shuffle(next, random);
+                case 1 -> next.remove(there);
+                default -> {
+                    int count = 1 + random.nextInt(random.nextBoolean() ? 4 : 64);
+                    if (there != null) {
+                        there.setCount(count);
+                    } else {
+                        next.add(random.nextInt(next.size() + 1), new ItemStack(item, count));
+                    }
+                }
+            }
+            pool = next;
+            matches.pool(pool);
+            for (List<Ingredient> recipe : recipes) {
+                RecipeMatches.Match kept = matches.of(recipe);
+                RecipeMatches.Match anew = RecipeMatches.match(recipe, pool);
+                helper.assertTrue(kept.missing() == anew.missing() && Arrays.equals(kept.found(), anew.found()),
+                        "a recipe is matched as anew after change " + step);
+            }
+        }
         helper.succeed();
     }
 

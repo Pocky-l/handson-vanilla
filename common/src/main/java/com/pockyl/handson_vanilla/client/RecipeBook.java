@@ -15,11 +15,11 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import com.pockyl.diegesis.impl.client.render.SceneDraw;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.stats.Stats;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
@@ -40,6 +40,7 @@ import com.pockyl.diegesis.api.client.StationView;
 import com.pockyl.diegesis.api.scene.Transform;
 import com.pockyl.handson_vanilla.BookMath;
 import com.pockyl.handson_vanilla.HandsOnVanilla;
+import com.pockyl.handson_vanilla.RecipeMatches;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -587,24 +588,24 @@ final class RecipeBook implements NodePainter {
     }
 
     /**
-     * A page, which of its ingredients the player has, and how many of the dish they have made, which opens its stars;
-     * {@code variants}: the pages sharing its place on the list, itself among them, what can be made now first.
+     * A page and which of its ingredients the player has; {@code variants}: the pages sharing its place on the list, itself among
+     * them, what can be made now first.
      */
     private static final class Entry {
         private final Page page;
         private final boolean[] found;
         private final int missing;
-        private final int made;
         private final String name;
+        /** Which band of the list its place goes in, once the list is put in order. */
+        private int band;
         /** Shared by all the variants; filled once they are all read. */
         private List<Entry> variants = List.of(this);
 
-        private Entry(Page page, boolean[] found, int missing, int made) {
+        private Entry(Page page, RecipeMatches.Match match, String name) {
             this.page = page;
-            this.found = found;
-            this.missing = missing;
-            this.made = made;
-            name = page.dish().getHoverName().getString();
+            this.found = match.found();
+            this.missing = match.missing();
+            this.name = name;
         }
 
         String name() {
@@ -621,10 +622,6 @@ final class RecipeBook implements NodePainter {
 
         int missing() {
             return missing;
-        }
-
-        int made() {
-            return made;
         }
 
         List<Entry> variants() {
@@ -653,6 +650,52 @@ final class RecipeBook implements NodePainter {
             return variants.get(0).missing();
         }
     }
+
+    /**
+     * What was worked out about a list of pages, kept for as long as the source gives that very list and the game's language stays:
+     * a pack's book has thousands, and all of them read anew at every opening and every craft is a hitch.
+     */
+    private static final class Known {
+        private final List<Page> pages;
+        private final Language language = Language.getInstance();
+        private final java.util.Map<Object, Page> byKey = new java.util.HashMap<>();
+        private final java.util.Map<net.minecraft.world.item.Item, List<Page>> making = new java.util.HashMap<>();
+        private final java.util.Set<String> kinds = new java.util.HashSet<>();
+        private final java.util.Map<Page, String> names = new java.util.IdentityHashMap<>();
+        private final RecipeMatches<Page> matches = new RecipeMatches<>(Page::ingredients);
+
+        private Known(List<Page> pages) {
+            this.pages = pages;
+            for (Page page : pages) {
+                byKey.put(page.key(), page);
+                making.computeIfAbsent(page.dish().getItem(), item -> new ArrayList<>()).add(page);
+                if (page.kind() != null) {
+                    kinds.add(page.kind());
+                }
+            }
+        }
+
+        private static Known of(String memory, List<Page> pages) {
+            Known known = KNOWN.get(memory);
+            if (known == null || known.pages != pages || known.language != Language.getInstance()) {
+                known = new Known(pages);
+                KNOWN.put(memory, known);
+            }
+            return known;
+        }
+
+        private String name(Page page) {
+            return names.computeIfAbsent(page, it -> it.dish().getHoverName().getString());
+        }
+
+        /** The page against the pool given to {@link #matches} last. */
+        private Entry entry(Page page) {
+            return new Entry(page, matches.of(page), name(page));
+        }
+    }
+
+    /** By the source's {@link Source#memory}: the station's behaviour and its book are made anew each time the player comes to it. */
+    private static final java.util.Map<String, Known> KNOWN = new java.util.HashMap<>();
 
     /** The book of the station worked at, while it is open, for the dish under the cursor. */
     private static RecipeBook worked;
@@ -909,18 +952,10 @@ final class RecipeBook implements NodePainter {
         readFrom = from;
         List<String> recent = recent();
         // Every page by its key and by what it makes, whatever is shown: a thing that goes in leads to its own recipe.
-        java.util.Map<Object, Page> byKey = new java.util.HashMap<>();
-        java.util.Map<net.minecraft.world.item.Item, List<Page>> making = new java.util.HashMap<>();
-        java.util.Set<String> kinds = new java.util.HashSet<>();
-        boolean anyRecent = false;
-        for (Page page : all) {
-            byKey.put(page.key(), page);
-            making.computeIfAbsent(page.dish().getItem(), item -> new ArrayList<>()).add(page);
-            if (page.kind() != null) {
-                kinds.add(page.kind());
-            }
-            anyRecent |= recent.contains(page.key().toString());
-        }
+        Known known = Known.of(source.memory(), all);
+        known.matches.pool(pool);
+        java.util.Set<String> kinds = known.kinds;
+        boolean anyRecent = !recent.isEmpty() && all.stream().anyMatch(page -> recent.contains(page.key().toString()));
         // A tab with nothing in it is not offered (a new player has no redstone yet), as the vanilla book hides them.
         boolean hasRecent = anyRecent;
         List<Tab> offered = source.tabs(view).stream().filter(it -> it.kind() == null
@@ -942,12 +977,12 @@ final class RecipeBook implements NodePainter {
                     unseen.add(page.kind());
                 }
             }
-            if (searched ? !BookMath.matches(query, page.dish().getHoverName().getString(), page.key().toString())
+            if (searched ? !BookMath.matches(query, known.name(page), page.key().toString())
                     : lately ? !recent.contains(page.key().toString()) : tab != null && !tab.equals(page.kind())) {
                 continue;
             }
             inTab++;
-            Entry entry = entry(page, pool);
+            Entry entry = known.entry(page);
             if (!filtering || entry.isReady()) {
                 // Made lately, each recipe is its own place: the one laid, not its group.
                 places.computeIfAbsent(lately ? page.key() : page.place(), key -> new ArrayList<>()).add(entry);
@@ -975,7 +1010,8 @@ final class RecipeBook implements NodePainter {
         } else {
             // New to the player first, then what can be made now, then the rest; by name within each, so a recipe has a place
             // (or in the source's own order, which a stable sort keeps).
-            Comparator<Entry> bands = Comparator.comparingInt((Entry entry) -> band(entry, newKeys));
+            found.forEach(entry -> entry.band = band(entry, newKeys));
+            Comparator<Entry> bands = Comparator.comparingInt((Entry entry) -> entry.band);
             found.sort(source.sorted() ? bands.thenComparing(byName) : bands);
         }
         if (!resort && cursorX >= 0.0F && !entries.isEmpty()) {
@@ -987,14 +1023,14 @@ final class RecipeBook implements NodePainter {
             found.sort(Comparator.comparingInt(entry -> before.getOrDefault(entry.page().place(), Integer.MAX_VALUE)));
         }
         entries = found;
-        allPages = byKey;
-        makes = making;
+        allPages = known.byKey;
+        makes = known.making;
         if (picked != null) {
             // Kept while the book has its recipe, also when the list does not show it (an ingredient's recipe hidden by the switch).
             Object kept = picked.page().key();
             Entry listed = listedVariant(kept);
-            Page page = byKey.get(kept);
-            picked = listed != null ? listed : page != null ? entry(page, pool) : null;
+            Page page = known.byKey.get(kept);
+            picked = listed != null ? listed : page != null ? known.entry(page) : null;
         }
         if (source.followsCurrent() && (picked == null || listedVariant(picked.page().key()) == null)) {
             Object current = source.current(view);
@@ -1175,27 +1211,7 @@ final class RecipeBook implements NodePainter {
     }
 
     private static Entry entry(Page page, List<ItemStack> pool) {
-        int[] left = pool.stream().mapToInt(ItemStack::getCount).toArray();
-        List<Ingredient> ingredients = page.ingredients();
-        boolean[] found = new boolean[ingredients.size()];
-        int missing = 0;
-        for (int i = 0; i < found.length; i++) {
-            if (ingredients.get(i).isEmpty()) {
-                // A gap in a shaped recipe's grid needs nothing.
-                found[i] = true;
-                continue;
-            }
-            for (int stack = 0; stack < left.length && !found[i]; stack++) {
-                if (left[stack] > 0 && ingredients.get(i).test(pool.get(stack))) {
-                    left[stack]--;
-                    found[i] = true;
-                }
-            }
-            missing += found[i] ? 0 : 1;
-        }
-        var player = Minecraft.getInstance().player;
-        int made = player == null ? 0 : player.getStats().getValue(Stats.ITEM_CRAFTED.get(page.dish().getItem()));
-        return new Entry(page, found, missing, made);
+        return new Entry(page, RecipeMatches.match(page.ingredients(), pool), page.dish().getHoverName().getString());
     }
 
     private int pages() {
