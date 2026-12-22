@@ -45,6 +45,11 @@ public final class FabricGameTests {
     }
 
     @GameTest
+    public void bookMatches(GameTestHelper helper) {
+        BookTests.bookMatches(helper);
+    }
+
+    @GameTest
     public void bookLeafing(GameTestHelper helper) {
         BookTests.bookLeafing(helper);
     }
