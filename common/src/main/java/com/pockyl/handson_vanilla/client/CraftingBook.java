@@ -50,9 +50,12 @@ import java.util.Set;
  */
 final class CraftingBook implements RecipeBook.Source {
     private static final int GRID = 3;
-    /** The entries the pages were last made from, and those pages: the same entries give the same list, made once. */
-    private List<RecipeDisplayEntry> madeFrom = List.of();
-    private List<RecipeBook.Page> made = List.of();
+    /**
+     * The entries the pages were last made from, and those pages: the same entries give the same list, made
+     * once, also for the next visit to a station.
+     */
+    private static List<RecipeDisplayEntry> madeFrom = List.of();
+    private static List<RecipeBook.Page> made = List.of();
 
     @Override
     public List<RecipeBook.Page> pages(StationView view) {
