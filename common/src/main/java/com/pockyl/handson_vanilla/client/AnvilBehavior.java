@@ -249,7 +249,7 @@ final class AnvilBehavior implements StationBehavior {
                 // As the vanilla screen: a new left piece puts its own name into the field and sends it.
                 seenLeft = left.copy();
                 typing = false;
-                rename(view, left.isEmpty() ? "" : left.getHoverName().getString());
+                rename(view, ownName(menu, left));
             }
         }
         endTypingOnClickAway(view);
@@ -318,6 +318,15 @@ final class AnvilBehavior implements StationBehavior {
             typing = false;
         }
         mouseWasDown = down;
+    }
+
+    /** The name a piece brings into the field: with its formatting codes where the menu takes them, so that its colours stay. */
+    private static String ownName(AnvilMenu menu, ItemStack left) {
+        if (left.isEmpty()) {
+            return "";
+        }
+        return left.hasCustomHoverName() && EasyAnvilsNames.formats(menu) ? EasyAnvilsNames.written(menu, left.getHoverName())
+                : left.getHoverName().getString();
     }
 
     /**
@@ -618,11 +627,16 @@ final class AnvilBehavior implements StationBehavior {
         return true;
     }
 
-    /** Adds what was typed or pasted, as the vanilla field takes it: allowed characters only, at most 50 in all. */
+    /**
+     * Adds what was typed or pasted, as the vanilla field takes it: allowed characters only, at most 50 in all. Easy Anvils' menu takes
+     * formatting codes too.
+     */
     private void type(StationView view, String typed) {
+        AnvilMenu menu = anvil(view);
+        boolean codes = typed.indexOf(EasyAnvilsNames.CODE) >= 0 && menu != null && EasyAnvilsNames.formats(menu);
         StringBuilder allowed = new StringBuilder();
         for (char character : typed.toCharArray()) {
-            if (SharedConstants.isAllowedChatCharacter(character)) {
+            if (SharedConstants.isAllowedChatCharacter(character) || codes && character == EasyAnvilsNames.CODE) {
                 allowed.append(character);
             }
         }
