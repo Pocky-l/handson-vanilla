@@ -27,9 +27,12 @@ import java.util.List;
  */
 final class StonecutterBook implements RecipeBook.Source {
     private final StonecutterBehavior station;
-    /** The recipes the pages were last made from, and those pages: the same recipes give the same list, made once. */
-    private List<SelectableRecipe.SingleInputEntry<StonecutterRecipe>> madeFrom = List.of();
-    private List<RecipeBook.Page> made = List.of();
+    /**
+     * The recipes the pages were last made from, and those pages: the same recipes give the same list, made
+     * once, also for the next visit to a station.
+     */
+    private static List<SelectableRecipe.SingleInputEntry<StonecutterRecipe>> madeFrom = List.of();
+    private static List<RecipeBook.Page> made = List.of();
 
     StonecutterBook(StonecutterBehavior station) {
         this.station = station;
