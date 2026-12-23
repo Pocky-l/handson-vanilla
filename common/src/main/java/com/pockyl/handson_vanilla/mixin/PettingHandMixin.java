@@ -1,0 +1,27 @@
+package com.pockyl.handson_vanilla.mixin;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.pockyl.handson_vanilla.client.petting.PetHand;
+
+/** The empty main hand reaches out to a petted animal; the other hand stays as the game has it, or hidden with the interface (F1). */
+@Mixin(ItemInHandRenderer.class)
+abstract class PettingHandMixin {
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void handson_vanilla$pet(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swing,
+            ItemStack stack, float equipped, PoseStack poseStack, SubmitNodeCollector nodes, int light, CallbackInfo info) {
+        if (hand == InteractionHand.MAIN_HAND && stack.isEmpty()
+                && PetHand.render(player, partialTick, swing, equipped, poseStack, nodes, light) || PetHand.isAlone()) {
+            info.cancel();
+        }
+    }
+}
