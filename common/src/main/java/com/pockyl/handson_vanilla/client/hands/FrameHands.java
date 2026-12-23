@@ -25,7 +25,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.stream.Stream;
 
 import com.pockyl.diegesis.api.client.SceneBuffers;
@@ -33,6 +32,7 @@ import com.pockyl.diegesis.api.client.motion.HandMotion;
 import com.pockyl.diegesis.api.client.motion.MotionThing;
 import com.pockyl.diegesis.api.client.motion.WorldHooks;
 import com.pockyl.handson_vanilla.Clamp;
+import com.pockyl.handson_vanilla.client.DrawnEntity;
 import com.pockyl.handson_vanilla.client.hands.MotionConfig.Kind;
 import com.pockyl.handson_vanilla.mixin.ArmorStandInvoker;
 
@@ -55,8 +55,6 @@ public final class FrameHands {
             .toArray(SoundEvent[]::new);
     /** Frames whose thing is being turned, by entity: when the hand took it. */
     private static final Map<Integer, Long> TURNED = new HashMap<>();
-    /** The frames of {@link #TURNED} as they are drawn in this frame. */
-    private static final Map<EntityRenderState, Integer> DRAWN = new WeakHashMap<>();
 
     /** A thing as a frame or a stand holds it: half its size, its front out of the wall. */
     private record Hung(ItemStack stack) implements MotionThing {
@@ -156,23 +154,16 @@ public final class FrameHands {
         }
     }
 
-    /** An entity has been read for drawing into {@code state}. */
-    public static void extracted(Entity entity, EntityRenderState state) {
-        if (!TURNED.isEmpty() && state != null && TURNED.containsKey(entity.getId())) {
-            DRAWN.put(state, entity.getId());
-        }
-    }
-
     /** How far back a frame's thing still is from the way it now hangs, degrees: it turns with the hand instead of jumping. */
     public static float turnLeft(EntityRenderState frame, boolean map) {
-        Integer id = TURNED.isEmpty() ? null : DRAWN.get(frame);
-        Long since = id == null ? null : TURNED.get(id);
+        Entity entity = TURNED.isEmpty() ? null : DrawnEntity.of(frame);
+        Long since = entity == null ? null : TURNED.get(entity.getId());
         if (since == null) {
             return 0.0F;
         }
         float t = (Util.getMillis() - since) / (float) TURN;
         if (t >= 1.0F) {
-            TURNED.remove(id);
+            TURNED.remove(entity.getId());
             return 0.0F;
         }
         float left = 1.0F - t * t * (3.0F - 2.0F * t);

@@ -4,6 +4,7 @@ import com.pockyl.handson_vanilla.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.pockyl.diegesis.api.client.motion.OtherAnimationMods;
@@ -49,7 +50,7 @@ public final class MotionConfig {
     static final Option<Double> CAMERA = number("camera", 1.0, 0.0, 1.0, "how much the camera moves with your hand, 0 (not at all) to 1.");
     static final Option<Double> SPEED = number("speed", 1.0, 0.5, 2.0, "how fast they go, 0.5 to 2.");
     static final Option<String> SKIP = add(new Option<>("skip", "", value -> value.trim().toLowerCase(Locale.ROOT),
-            "blocks without animations, divided by commas: a block (minecraft:oak_door) or all of a mod's (quark)."));
+            "blocks and animals without animations, divided by commas: one (minecraft:oak_door, minecraft:cow) or all of a mod's (quark)."));
 
     /** What is done by hand, each with a switch of its own. */
     public enum Kind {
@@ -73,7 +74,8 @@ public final class MotionConfig {
         CHESTS("chests", "chests, barrels and shulker boxes are opened and shut by hand."),
         MACHINES("machines", "hoppers, dispensers and droppers are touched as you open them."),
         ITEM_FRAMES("item_frames", "things are hung in item frames and turned there."),
-        ARMOR_STANDS("armor_stands", "armour is put on armour stands and taken off them.");
+        ARMOR_STANDS("armor_stands", "armour is put on armour stands and taken off them."),
+        PETTING("petting", "calm animals are petted on the head with an empty hand, where the click does nothing else.");
 
         final Option<Boolean> option;
 
@@ -234,7 +236,7 @@ public final class MotionConfig {
     }
 
     /** Whether {@code kind} is done at all. */
-    static boolean isOn(Kind kind) {
+    public static boolean isOn(Kind kind) {
         return ALL.get() && kind.option.get();
     }
 
@@ -246,7 +248,33 @@ public final class MotionConfig {
         if (skipped.isEmpty()) {
             return true;
         }
-        Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        return !skipped.contains(id.toString()) && !skipped.contains(id.getNamespace());
+        return !isSkipped(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+    }
+
+    /** Whether the player's own hands do {@code kind} at an entity. */
+    public static boolean allows(Kind kind, Entity entity) {
+        return isOn(kind) && (skipped.isEmpty() || !isSkipped(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())));
+    }
+
+    /** Whether the player's own arm does them, in first person. */
+    public static boolean ownHand() {
+        return FIRST_PERSON.get();
+    }
+
+    /** Whether the player's own character does them, seen from outside. */
+    public static boolean ownBody() {
+        return THIRD_PERSON.get();
+    }
+
+    public static boolean givesWay() {
+        return GIVE_WAY.get();
+    }
+
+    public static float speed() {
+        return SPEED.get().floatValue();
+    }
+
+    private static boolean isSkipped(Identifier id) {
+        return skipped.contains(id.toString()) || skipped.contains(id.getNamespace());
     }
 }

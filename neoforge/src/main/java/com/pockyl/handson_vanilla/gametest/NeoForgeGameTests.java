@@ -65,6 +65,8 @@ public final class NeoForgeGameTests {
             new Test("loom_weaves_and_lays_back", LoomTests::loomWeavesAndLaysBack),
             new Test("cartography_copies_locks_and_zooms", CartographyTests::cartographyCopiesLocksAndZooms),
             new Test("mount_menu_layouts", MountTests::mountMenuLayouts),
+            new Test("used_clicks_never_pet", PettingTests::usedClicksNeverPet),
+            new Test("only_calm_animals_are_petted", PettingTests::onlyCalmAnimalsArePetted),
             new Test("answers_wait_for_the_hand", EntityAnswerTests::answersWaitForTheHand),
             new Test("station_blocks_by_class_tag_and_list", StationBlockTests::stationBlocksByClassTagAndList),
             new Test("hand_blocks_by_class_tag_and_state", HandBlockTests::handBlocksByClassTagAndState));
