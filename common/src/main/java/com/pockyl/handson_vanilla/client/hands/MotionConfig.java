@@ -71,7 +71,9 @@ public final class MotionConfig {
         PUMPKINS("pumpkins", "pumpkins are carved."),
         BONE_MEAL("bone_meal", "bone meal is strewn on plants."),
         CHESTS("chests", "chests, barrels and shulker boxes are opened and shut by hand."),
-        MACHINES("machines", "hoppers, dispensers and droppers are touched as you open them.");
+        MACHINES("machines", "hoppers, dispensers and droppers are touched as you open them."),
+        ITEM_FRAMES("item_frames", "things are hung in item frames and turned there."),
+        ARMOR_STANDS("armor_stands", "armour is put on armour stands and taken off them.");
 
         final Option<Boolean> option;
 
