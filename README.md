@@ -72,6 +72,9 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
   smaller; a right click puts it back. Its tab, page, size and place are kept.
 - **Every vanilla click.** Left and right clicks, Shift + click, dragging, double clicks, the number keys, Q and the
   off-hand key work as in the vanilla screen, and the mouse wheel over a slot puts one item in or takes one back.
+- **Out in the world.** Your hand does what you click: it opens doors and chests, picks berries, slides books into the
+  chiseled bookshelf, hangs and turns things in item frames, dresses armor stands and pets animals.
+  `config/handson_vanilla-animations.properties` turns off any of these.
 - **Client-side.** The stations use the game's own menus, so the mod works on any server, with or without it.
 
 ## Controls
