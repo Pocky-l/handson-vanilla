@@ -35,7 +35,20 @@
     "ModelPartChildrenAccessor",
     "MountArmorPreviewMixin",
     "MountCarpetPreviewMixin",
-    "MountSaddlePreviewMixin"
+    "MountSaddlePreviewMixin",
+    "AgeableHierarchicalModelAccessor",
+    "AgeableListModelAccessor",
+    "GameRendererAccessor",
+    "LlamaModelAccessor",
+    "MobInvoker",
+    "PettingClickMixin",
+    "PettingHandMixin",
+    "PettingHandPassMixin",
+    "PettingIrisHandMixin",
+    "PettingMinecraftMixin",
+    "PettingPlayerModelMixin",
+    "PettingRendererMixin",
+    "RabbitModelAccessor"
   ],
   "injectors": {
     "defaultRequire": 0

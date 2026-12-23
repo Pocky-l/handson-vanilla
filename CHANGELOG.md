@@ -3,7 +3,9 @@
 ## [1.6.0] - 2026-12-23
 - You hang things in item frames with your own hand and turn them there: the item or map turns under your fingers instead of jumping.
 - Armor stands are dressed by hand: each piece goes to its place on the stand and comes off into your hand.
-- New settings `item_frames` and `armor_stands` in `config/handson_vanilla-animations.properties` turn these animations off.
+- You pet animals: use an empty hand on a calm one and your hand strokes its head while it looks at you. Hold the button to go on.
+- A click the game needs stays the game's: your dog and cat still sit, and you still mount a horse. Click such an animal's head where it sticks out from the side to pet it.
+- New settings `item_frames`, `armor_stands` and `petting` in `config/handson_vanilla-animations.properties` turn these animations off.
 - With [Reroll - Enchants and Trades](https://modrinth.com/mod/reroll-enchants-and-trades) the corner of the enchanting book's page gives new offers for one lapis, as its button does.
 
 ## [1.5.1] - 2026-12-21
