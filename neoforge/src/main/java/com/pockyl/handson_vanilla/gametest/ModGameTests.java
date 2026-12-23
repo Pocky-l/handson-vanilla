@@ -152,4 +152,8 @@ public final class ModGameTests {
         MountTests.mountMenuLayouts(helper);
     }
 
+    @GameTest(template = "empty")
+    public static void answersWaitForTheHand(GameTestHelper helper) {
+        EntityAnswerTests.answersWaitForTheHand(helper);
+    }
 }

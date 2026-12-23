@@ -30,7 +30,11 @@
     "MobBodyArmorAccessor",
     "MountArmorPreviewMixin",
     "MountCarpetPreviewMixin",
-    "MountSaddlePreviewMixin"
+    "MountSaddlePreviewMixin",
+    "ArmorStandInvoker",
+    "EntityAnswersMixin",
+    "EntityUseMixin",
+    "ItemFrameTurnMixin"
   ],
   "injectors": {
     "defaultRequire": 0
