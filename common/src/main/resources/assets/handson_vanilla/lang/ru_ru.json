@@ -65,5 +65,7 @@
   "handson_vanilla.animations.item_frames": "Рамки",
   "handson_vanilla.animations.item_frames.hint": "Повесить предмет и повернуть его",
   "handson_vanilla.animations.armor_stands": "Стойки для брони",
-  "handson_vanilla.animations.armor_stands.hint": "Надеть броню и снять её"
+  "handson_vanilla.animations.armor_stands.hint": "Надеть броню и снять её",
+  "handson_vanilla.animations.petting": "Погладить животное",
+  "handson_vanilla.animations.petting.hint": "Пустая рука гладит спокойных животных по голове"
 }

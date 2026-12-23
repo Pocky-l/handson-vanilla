@@ -156,4 +156,14 @@ public final class ModGameTests {
     public static void answersWaitForTheHand(GameTestHelper helper) {
         EntityAnswerTests.answersWaitForTheHand(helper);
     }
+
+    @GameTest(template = "empty")
+    public static void onlyCalmAnimalsArePetted(GameTestHelper helper) {
+        PettingTests.onlyCalmAnimalsArePetted(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void usedClicksNeverPet(GameTestHelper helper) {
+        PettingTests.usedClicksNeverPet(helper);
+    }
 }

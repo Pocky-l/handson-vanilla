@@ -19,6 +19,7 @@ import com.pockyl.handson_vanilla.gametest.GrindstoneTests;
 import com.pockyl.handson_vanilla.gametest.LecternTests;
 import com.pockyl.handson_vanilla.gametest.LoomTests;
 import com.pockyl.handson_vanilla.gametest.MountTests;
+import com.pockyl.handson_vanilla.gametest.PettingTests;
 import com.pockyl.handson_vanilla.gametest.SmithingTests;
 import com.pockyl.handson_vanilla.gametest.StonecutterTests;
 
@@ -165,5 +166,15 @@ public final class FabricGameTests implements FabricGameTest {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void answersWaitForTheHand(GameTestHelper helper) {
         EntityAnswerTests.answersWaitForTheHand(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void onlyCalmAnimalsArePetted(GameTestHelper helper) {
+        PettingTests.onlyCalmAnimalsArePetted(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void usedClicksNeverPet(GameTestHelper helper) {
+        PettingTests.usedClicksNeverPet(helper);
     }
 }
