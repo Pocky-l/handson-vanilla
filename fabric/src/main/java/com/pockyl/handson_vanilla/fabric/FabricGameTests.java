@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 
+import com.pockyl.handson_vanilla.gametest.EntityAnswerTests;
 import com.pockyl.handson_vanilla.gametest.AnvilTests;
 import com.pockyl.handson_vanilla.gametest.BookTests;
 import com.pockyl.handson_vanilla.gametest.BrewingTests;
@@ -161,4 +162,8 @@ public final class FabricGameTests implements FabricGameTest {
         MountTests.mountMenuLayouts(helper);
     }
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void answersWaitForTheHand(GameTestHelper helper) {
+        EntityAnswerTests.answersWaitForTheHand(helper);
+    }
 }

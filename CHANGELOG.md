@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.0] - 2026-12-23
+- You hang things in item frames with your own hand and turn them there: the item or map turns under your fingers instead of jumping.
+- Armor stands are dressed by hand: each piece goes to its place on the stand and comes off into your hand.
+- New settings `item_frames` and `armor_stands` in `config/handson_vanilla-animations.properties` turn these animations off.
+- With [Reroll - Enchants and Trades](https://modrinth.com/mod/reroll-enchants-and-trades) the corner of the enchanting book's page gives new offers for one lapis, as its button does.
+
 ## [1.5.1] - 2026-12-21
 - Fixed: on a server without [Polymorph](https://www.curseforge.com/minecraft/mc-mods/polymorph) the furnaces, crafting table and smithing table no longer offer other recipes that the server cannot make.
 - Fixed: with [Easy Anvils](https://www.curseforge.com/minecraft/mc-mods/easy-anvils) you can type `§` at the anvil to colour and style a name, and an item with a coloured name keeps its colours when you repair it.
