@@ -11,6 +11,7 @@ import com.pockyl.handson_vanilla.gametest.HandBlockTests;
 import com.pockyl.handson_vanilla.gametest.StationBlockTests;
 import com.pockyl.handson_vanilla.gametest.CraftingLayTests;
 import com.pockyl.handson_vanilla.gametest.EnchantingTests;
+import com.pockyl.handson_vanilla.gametest.PettingTests;
 import com.pockyl.handson_vanilla.gametest.EntityAnswerTests;
 import com.pockyl.handson_vanilla.gametest.FurnaceTests;
 import com.pockyl.handson_vanilla.gametest.GrindstoneTests;
@@ -163,5 +164,15 @@ public final class FabricGameTests {
     @GameTest
     public void answersWaitForTheHand(GameTestHelper helper) {
         EntityAnswerTests.answersWaitForTheHand(helper);
+    }
+
+    @GameTest
+    public void onlyCalmAnimalsArePetted(GameTestHelper helper) {
+        PettingTests.onlyCalmAnimalsArePetted(helper);
+    }
+
+    @GameTest
+    public void usedClicksNeverPet(GameTestHelper helper) {
+        PettingTests.usedClicksNeverPet(helper);
     }
 }

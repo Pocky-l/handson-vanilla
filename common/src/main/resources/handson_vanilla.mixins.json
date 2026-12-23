@@ -27,7 +27,17 @@
     "EntityAnswersMixin",
     "EntityDrawnMixin",
     "EntityUseMixin",
-    "ItemFrameTurnMixin"
+    "ItemFrameTurnMixin",
+    "EntityRenderStateMixin",
+    "MobInvoker",
+    "PettingArmorModelMixin",
+    "PettingClickMixin",
+    "PettingHandMixin",
+    "PettingHandPassMixin",
+    "PettingIrisHandMixin",
+    "PettingMinecraftMixin",
+    "PettingPlayerModelMixin",
+    "PettingRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0
