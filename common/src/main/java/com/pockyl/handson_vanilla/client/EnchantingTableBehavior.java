@@ -445,7 +445,7 @@ final class EnchantingTableBehavior implements StationBehavior {
         hoveredRow = -1;
         boolean wasOnCorner = cornerHovered;
         cornerHovered = false;
-        rerollShown = menu != null && offersShown() && EasyMagicReroll.offered(menu);
+        rerollShown = menu != null && offersShown() && EnchantReroll.offered(menu);
         if (menu != null && offersShown() && glide >= 1.0F && opened >= 1.0F) {
             int row = rowUnder(view);
             if (row >= 0 && canPay(menu, row)) {
@@ -455,9 +455,9 @@ final class EnchantingTableBehavior implements StationBehavior {
         }
         handWork(view, dt);
         if (cornerHovered != wasOnCorner) {
-            // Easy Magic's own words over its corner, as over its button.
+            // The mod's own words over its corner, as over its button.
             boolean on = cornerHovered;
-            view.node(BOOK).ifPresent(node -> node.setTooltip(on ? Component.translatable("container.enchant.reroll") : null));
+            view.node(BOOK).ifPresent(node -> node.setTooltip(on ? EnchantReroll.words(menu) : null));
         }
     }
 
@@ -470,21 +470,21 @@ final class EnchantingTableBehavior implements StationBehavior {
                 .isPresent();
     }
 
-    /** Easy Magic's new offers: its menu button, paid in lapis and experience points; the page turns when they come. */
+    /** New offers of Easy Magic or Reroll, paid as the mod asks; the page turns when they come. */
     private void reroll(StationView view, EnchantmentMenu menu, MenuAccess access) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             return;
         }
-        if (!EasyMagicReroll.canPay(menu, player)) {
+        if (!EnchantReroll.canPay(menu, player)) {
             view.node(BOOK).ifPresent(node -> node.shake(0.3F, 0.2F));
-            if (EasyMagicReroll.lapisHeld(menu) < EasyMagicReroll.lapisCost(menu)) {
+            if (EnchantReroll.lapisHeld(menu) < EnchantReroll.lapisCost(menu)) {
                 view.node(LAPIS).ifPresent(node -> node.shake(0.3F, 0.2F));
             }
             StationHands.play(view, SoundEvents.BOOK_PUT, BOOK, 0.25F, 0.8F);
             return;
         }
-        access.pressButton(EasyMagicReroll.BUTTON);
+        EnchantReroll.ask(menu, access);
         StationHands.swing();
         StationHands.play(view, SoundEvents.BOOK_PAGE_TURN, BOOK, 0.5F, 1.1F);
     }
@@ -1115,12 +1115,12 @@ final class EnchantingTableBehavior implements StationBehavior {
             }
         }
         Font font = Minecraft.getInstance().font;
-        boolean creative = player.getAbilities().instabuild;
-        int lapis = EasyMagicReroll.lapisCost(menu);
-        int points = EasyMagicReroll.pointsCost(menu);
+        boolean free = EnchantReroll.isFree(menu, player);
+        int lapis = EnchantReroll.lapisCost(menu);
+        int points = EnchantReroll.pointsCost(menu);
         float x = right - size - 4.0F;
         float y = bottom - LAPIS_SIZE - 3.0F;
-        if (!creative && points > 0) {
+        if (!free && points > 0) {
             String text = String.valueOf(points);
             x -= font.width(text);
             canvas.text(Component.literal(text), x, y + 1.0F, EasyMagicReroll.pointsHeld(player) >= points ? GREEN : RED, 1.0F);
@@ -1130,10 +1130,10 @@ final class EnchantingTableBehavior implements StationBehavior {
             canvas.image(ORB, x, y, ORB_SIZE, ORB_SIZE, u0, v0, u0 + 0.25F, v0 + 0.25F, 0xFFFF00);
             x -= 4.0F;
         }
-        if (!creative && lapis > 0) {
+        if (!free && lapis > 0) {
             String text = String.valueOf(lapis);
             x -= font.width(text);
-            canvas.text(Component.literal(text), x, y + 1.0F, EasyMagicReroll.lapisHeld(menu) >= lapis ? GREEN : RED, 1.0F);
+            canvas.text(Component.literal(text), x, y + 1.0F, EnchantReroll.lapisHeld(menu) >= lapis ? GREEN : RED, 1.0F);
             x -= LAPIS_SIZE + 1.0F;
             canvas.item(station.level(), LAPIS_ICON, x, y, LAPIS_SIZE, 1.0F);
         }
