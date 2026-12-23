@@ -117,6 +117,7 @@ public final class BlockHands {
         boneMeal();
         CampfireHands.init();
         ChestHands.init();
+        FrameHands.init();
         touches();
     }
 

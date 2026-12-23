@@ -61,5 +61,9 @@
   "handson_vanilla.animations.chests": "Chests",
   "handson_vanilla.animations.chests.hint": "Barrels and shulker boxes too",
   "handson_vanilla.animations.machines": "Hoppers",
-  "handson_vanilla.animations.machines.hint": "Dispensers and droppers too"
+  "handson_vanilla.animations.machines.hint": "Dispensers and droppers too",
+  "handson_vanilla.animations.item_frames": "Item frames",
+  "handson_vanilla.animations.item_frames.hint": "Hanging a thing in one and turning it",
+  "handson_vanilla.animations.armor_stands": "Armor stands",
+  "handson_vanilla.animations.armor_stands.hint": "Putting armor on and taking it off"
 }

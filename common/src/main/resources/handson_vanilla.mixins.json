@@ -22,7 +22,12 @@
     "HorseQolVisibilityMixin",
     "IcyHorseVisibilityMixin",
     "MountEquipmentPreviewMixin",
-    "MountPreviewStateMixin"
+    "MountPreviewStateMixin",
+    "ArmorStandInvoker",
+    "EntityAnswersMixin",
+    "EntityDrawnMixin",
+    "EntityUseMixin",
+    "ItemFrameTurnMixin"
   ],
   "injectors": {
     "defaultRequire": 0
