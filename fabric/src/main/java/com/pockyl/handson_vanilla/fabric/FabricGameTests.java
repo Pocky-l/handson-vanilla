@@ -11,6 +11,7 @@ import com.pockyl.handson_vanilla.gametest.HandBlockTests;
 import com.pockyl.handson_vanilla.gametest.StationBlockTests;
 import com.pockyl.handson_vanilla.gametest.CraftingLayTests;
 import com.pockyl.handson_vanilla.gametest.EnchantingTests;
+import com.pockyl.handson_vanilla.gametest.EntityAnswerTests;
 import com.pockyl.handson_vanilla.gametest.FurnaceTests;
 import com.pockyl.handson_vanilla.gametest.GrindstoneTests;
 import com.pockyl.handson_vanilla.gametest.LecternTests;
@@ -159,4 +160,8 @@ public final class FabricGameTests {
         MountTests.mountMenuLayouts(helper);
     }
 
+    @GameTest
+    public void answersWaitForTheHand(GameTestHelper helper) {
+        EntityAnswerTests.answersWaitForTheHand(helper);
+    }
 }
