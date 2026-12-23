@@ -61,5 +61,9 @@
   "handson_vanilla.animations.chests": "Сундуки",
   "handson_vanilla.animations.chests.hint": "Бочки и шалкеровые ящики тоже",
   "handson_vanilla.animations.machines": "Воронки",
-  "handson_vanilla.animations.machines.hint": "Раздатчики и выбрасыватели тоже"
+  "handson_vanilla.animations.machines.hint": "Раздатчики и выбрасыватели тоже",
+  "handson_vanilla.animations.item_frames": "Рамки",
+  "handson_vanilla.animations.item_frames.hint": "Повесить предмет и повернуть его",
+  "handson_vanilla.animations.armor_stands": "Стойки для брони",
+  "handson_vanilla.animations.armor_stands.hint": "Надеть броню и снять её"
 }
