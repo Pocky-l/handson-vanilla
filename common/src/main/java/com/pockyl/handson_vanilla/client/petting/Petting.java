@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.phys.AABB;
@@ -16,8 +17,9 @@ import com.pockyl.handson_vanilla.client.hands.MotionConfig;
 
 /**
  * Petting an animal: the use key with an empty main hand on it, when nothing else took the click. The click goes to the server
- * unchanged and first; petting starts only when the game did nothing with it ({@link PettingRules#isFree}), so a click that makes
- * a pet sit or mounts a horse stays that. A click pats once, holding keeps stroking, more clicks keep the hand on.
+ * unchanged and first; petting starts only when the game did nothing with it ({@link PettingRules#isFree}), so a click that
+ * mounts a horse stays that. Only a click on the player's own dog, cat or parrot is kept from the game, which would sit it down:
+ * sneaking with the click does that. A click pats once, holding keeps stroking, more clicks keep the hand on.
  *
  * <p>Drawn on this client alone, on any server: nothing about the animal changes, nobody else sees it, and the animal goes where it
  * likes. The hand follows its head while the arm reaches it and goes back gently when it leaves. The player is never moved: no
@@ -62,6 +64,9 @@ public final class Petting {
     private static boolean aimed;
     private static boolean asked;
     private static boolean used;
+    /** The click is on an own pet and not an order: the game is not to have it, and whether it was kept from the game. */
+    private static boolean takes;
+    private static boolean taken;
     /** Whether the use key was down at the end of the last tick: a click on a key already down is the key's repeat. */
     private static boolean useWasDown;
     /** An animal that slipped from the hand while the key was held: the held key does not reach for it again, a new press does. */
@@ -116,6 +121,8 @@ public final class Petting {
     /** Start of the game's use click: remembers an animal that could be petted if the click goes unused. */
     public static void beforeUse(Minecraft minecraft) {
         clicked = null;
+        takes = false;
+        taken = false;
         LocalPlayer player = minecraft.player;
         if (player == null || minecraft.level == null || minecraft.gui.screen() != null || !isOn() || !canPet(player) || OtherHands.inVr()) {
             return;
@@ -125,10 +132,26 @@ public final class Petting {
         if (animal == null || !PettingRules.canBePetted(animal) || !MotionConfig.allows(MotionConfig.Kind.PETTING, animal)) {
             return;
         }
+        if (PettingRules.isOwnPet(animal, player)) {
+            boolean petted = useWasDown && current != null && current.targetId == animal.getId();
+            if (!PettingRules.takesClick(player.isShiftKeyDown(), petted)) {
+                return;
+            }
+            takes = PetHead.of(animal) != null;
+        }
         clicked = animal;
         aimed = minecraft.hitResult != null && minecraft.hitResult.getType() != HitResult.Type.MISS;
         asked = false;
         used = false;
+    }
+
+    /** The game is about to use the click on this entity: true keeps it from that, and from the server. */
+    public static boolean takes(Entity entity) {
+        if (!takes || entity != clicked) {
+            return false;
+        }
+        taken = true;
+        return true;
     }
 
     /** Every result the game gets for the click: one that did something means the click was not ours. */
@@ -141,12 +164,13 @@ public final class Petting {
     public static void afterUse(Minecraft minecraft) {
         Animal animal = clicked;
         clicked = null;
+        takes = false;
         LocalPlayer player = minecraft.player;
         if (animal == null || player == null) {
             return;
         }
         pending = null;
-        if (PettingRules.isFree(aimed, asked, used) && minecraft.gui.screen() == null && !player.isUsingItem() && canPet(player)) {
+        if ((taken || PettingRules.isFree(aimed, asked, used)) && minecraft.gui.screen() == null && !player.isUsingItem() && canPet(player)) {
             start(player, animal, !useWasDown, false);
         }
     }
