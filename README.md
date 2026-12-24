@@ -27,7 +27,7 @@
 <p align="center"><em>A green book lies on the table's edge and has everything the vanilla one does, with a search, a "Made lately" tab<br>and pages you turn with the wheel. Drag it where you like it and make it as big as you want.</em></p>
 
 <h2 align="center">Out in the world</h2>
-<p align="center"><em>Your hand does what you click: it opens doors and chests, picks berries, slides books into the chiseled bookshelf,<br>hangs and turns things in item frames, dresses armor stands and pets animals. Shift + right click tells your own pet to sit.<br><code>config/handson_vanilla-animations.properties</code> turns off any of these.</em></p>
+<p align="center"><em>Your hand does what you click: it opens doors and chests, picks berries, slides books into the chiseled bookshelf,<br>hangs and turns things in item frames, dresses armor stands and pets animals. Shift + right click tells your own pet to sit. With <a href="https://www.curseforge.com/minecraft/mc-mods/carry-on">Carry On</a>,<br>where that lifts the pet, right-click it with a stick or another plain item in your hand.<br><code>config/handson_vanilla-animations.properties</code> turns off any of these.</em></p>
 
 <hr>
 
