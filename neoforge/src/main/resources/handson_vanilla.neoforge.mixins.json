@@ -4,7 +4,8 @@
   "package": "com.pockyl.handson_vanilla.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "FastBenchResultMixin"
+    "FastBenchResultMixin",
+    "FastBenchSyncMixin"
   ],
   "injectors": {
     "defaultRequire": 0

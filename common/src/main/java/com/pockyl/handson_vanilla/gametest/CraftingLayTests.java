@@ -6,6 +6,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.GameType;
 
 import com.pockyl.handson_vanilla.RecipeLaying;
+import com.pockyl.handson_vanilla.RefusedResult;
 
 /**
  * The book's laying of a recipe the vanilla book's packet cannot lay (not in the player's book, Not Enough Recipe Book's empty
@@ -25,6 +27,36 @@ public final class CraftingLayTests {
     private static final int CELLS = 9;
 
     private CraftingLayTests() {
+    }
+
+    /**
+     * A result slot that ignores plain sets (FastWorkbench's) does not hide what the server says the grid makes, nor keep it when
+     * the grid makes nothing any more; a slot that takes them is left alone.
+     */
+    public static void craftingRefusedResultKept(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        CraftingMenu menu = menu(player);
+        Slot vanilla = menu.getSlot(0);
+        ItemStack wood = new ItemStack(Items.OAK_WOOD, 3);
+        menu.setItem(0, 1, wood);
+        RefusedResult.keep(menu, wood);
+        helper.assertTrue(menu.getSlot(0).getItem() == wood, "vanilla's slot took the result itself");
+        menu.setItem(0, 2, ItemStack.EMPTY);
+
+        Slot refusing = new Slot(vanilla.container, 0, 0, 0) {
+            @Override
+            public void set(ItemStack stack) {
+            }
+        };
+        menu.slots.set(0, refusing);
+        menu.setItem(0, 3, wood);
+        helper.assertTrue(refusing.getItem().isEmpty(), "the slot refuses the server's update");
+        RefusedResult.keep(menu, wood);
+        helper.assertTrue(ItemStack.matches(refusing.getItem(), wood), "the result shows: " + refusing.getItem());
+        menu.setItem(0, 4, ItemStack.EMPTY);
+        RefusedResult.keep(menu, ItemStack.EMPTY);
+        helper.assertTrue(refusing.getItem().isEmpty(), "the result is gone with the recipe");
+        helper.succeed();
     }
 
     /** One set, one more, as many as fit (each way of moving items: whole stacks, one by one, the rest put back), then no more. */

@@ -68,6 +68,11 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void craftingRefusedResultKept(GameTestHelper helper) {
+        CraftingLayTests.craftingRefusedResultKept(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void furnaceFilesServed(GameTestHelper helper) {
         FurnaceTests.furnaceFilesServed(helper);
     }

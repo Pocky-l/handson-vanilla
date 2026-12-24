@@ -79,6 +79,11 @@ public final class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void craftingRefusedResultKept(GameTestHelper helper) {
+        CraftingLayTests.craftingRefusedResultKept(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void furnaceFilesServed(GameTestHelper helper) {
         FurnaceTests.furnaceFilesServed(helper);
     }

@@ -8,6 +8,7 @@
 - You still mount a horse by a click: to pet yours, click its head where it sticks out in front.
 - New settings `item_frames`, `armor_stands` and `petting` in `config/handson_vanilla-animations.properties` turn these animations off.
 - With [Reroll - Enchants and Trades](https://modrinth.com/mod/reroll-enchants-and-trades) the corner of the enchanting book's page gives new offers for one lapis, as its button does.
+- Fixed: with [FastWorkbench](https://www.curseforge.com/minecraft/mc-mods/fastworkbench) the crafting table shows the result of a recipe laid from the recipe book. It was invisible, though you could still take it.
 
 ## [1.5.1+1.21.1] - 2026-12-21
 - Fixed: on a server without [Polymorph](https://www.curseforge.com/minecraft/mc-mods/polymorph) the furnaces, crafting table and smithing table no longer offer other recipes that the server cannot make.
