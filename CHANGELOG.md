@@ -1,13 +1,14 @@
 # Changelog
 
-## [1.6.0+26.3] - 2026-12-23
+## [1.6.0+26.3] - 2026-12-25
 - You hang things in item frames with your own hand and turn them there: the item or map turns under your fingers instead of jumping.
 - Armor stands are dressed by hand: each piece goes to its place on the stand and comes off into your hand.
 - You pet animals: use an empty hand on a calm one and your hand strokes its head while it looks at you. Hold the button to go on.
-- Your own dog, cat and parrot are petted by a click too. Shift + right click tells them to sit or stand up. With [Carry On](https://www.curseforge.com/minecraft/mc-mods/carry-on), where that lifts the pet, right-click it with a stick or another plain item in your hand.
+- Your own dog, cat and parrot are petted by a click too. Shift + right click tells them to sit or stand up.
 - You still mount a horse by a click: to pet yours, click its head where it sticks out in front.
 - New settings `item_frames`, `armor_stands` and `petting` in `config/handson_vanilla-animations.properties` turn these animations off.
 - With [Reroll - Enchants and Trades](https://modrinth.com/mod/reroll-enchants-and-trades) the corner of the enchanting book's page gives new offers for one lapis, as its button does.
+- Fixed: in the saddle the inventory key now shows everything you carry. Before, only saddles, armor and carpets were there.
 
 ## [1.5.1+26.3] - 2026-12-22
 - Fixed: with [Easy Anvils](https://www.curseforge.com/minecraft/mc-mods/easy-anvils) you can type `§` at the anvil to colour and style a name, and an item with a coloured name keeps its colours when you repair it.
