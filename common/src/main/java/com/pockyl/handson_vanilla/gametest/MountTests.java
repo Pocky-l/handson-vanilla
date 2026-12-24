@@ -68,6 +68,12 @@ public final class MountTests {
         plain.slots.add(new Slot(plain.getSlot(0).container, 1, 8, 54));
         helper.assertTrue(MountCompat.menuChange(player, horse, plain) != null, "a plain slot past the chest gives way");
         helper.assertTrue(MountCompat.menuChange(player, horse, player.inventoryMenu) != null, "another menu gives way");
+        // In the saddle the inventory key opens the animal's inventory only: everything carried has to be in reach there.
+        helper.assertTrue(!MountCompat.isOnlyInventory(player, horse), "beside the horse the player's own inventory opens too");
+        helper.assertTrue(player.startRiding(horse, true), "the player rides the horse");
+        helper.assertTrue(MountCompat.isOnlyInventory(player, horse), "in the saddle there is no other inventory");
+        helper.assertTrue(!MountCompat.isOnlyInventory(player, donkey), "beside another animal the filter stays");
+        player.stopRiding();
         helper.succeed();
     }
 

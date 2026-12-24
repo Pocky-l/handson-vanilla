@@ -1541,7 +1541,8 @@ final class MountBehavior implements StationBehavior {
 
     /**
      * What the animal wears, by the menu's own slots: a saddle, its armour or carpet, and what other mods' places take (a lead,
-     * a banner, horseshoes); the chest has its own screen.
+     * a banner, horseshoes); the chest has its own screen. In the saddle everything the player carries
+     * ({@link MountCompat#isOnlyInventory}).
      */
     private static boolean usable(StationView view, ItemStack stack) {
         MenuAccess menu = view.menu();
@@ -1549,7 +1550,7 @@ final class MountBehavior implements StationBehavior {
         if (stack.isEmpty() || handle == null) {
             return false;
         }
-        if (fits(handle, stack)) {
+        if (MountCompat.isOnlyInventory(Minecraft.getInstance().player, animal(view)) || fits(handle, stack)) {
             return true;
         }
         // Icy's gear and banner even while their places wait (its upgraded saddle, armour): carried to the horse, they show where
