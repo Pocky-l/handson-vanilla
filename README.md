@@ -75,6 +75,8 @@ Built on [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis), from
 - **Out in the world.** Your hand does what you click: it opens doors and chests, picks berries, slides books into the
   chiseled bookshelf, hangs and turns things in item frames, dresses armor stands and pets animals. Shift +
   right click tells your own pet to sit.
+  With [Carry On](https://www.curseforge.com/minecraft/mc-mods/carry-on), where that lifts the pet, right-click it with a
+  stick or another plain item in your hand.
   `config/handson_vanilla-animations.properties` turns off any of these.
 - **Client-side.** The stations use the game's own menus, so the mod works on any server, with or without it.
 
