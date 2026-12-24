@@ -91,6 +91,14 @@ public final class MountCompat {
     }
 
     /**
+     * Whether the station at {@code animal} is all of the inventory {@code player} can open: in its saddle the inventory key opens
+     * the animal's instead of the player's own, so everything carried must be in reach there, as on the game's horse screen.
+     */
+    public static boolean isOnlyInventory(Player player, Entity animal) {
+        return player != null && animal != null && player.getVehicle() == animal;
+    }
+
+    /**
      * What the station cannot show in {@code menu} as opened for {@code animal}, or null: vanilla's menu with its saddle and
      * armour places first, the chest the animal carries, the player's whole inventory, and at most {@link #MAX_EXTRAS} places
      * other mods add ({@link MenuBinding#addedMountSlots}).
