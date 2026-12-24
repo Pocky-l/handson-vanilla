@@ -67,5 +67,5 @@
   "handson_vanilla.animations.armor_stands": "Стойки для брони",
   "handson_vanilla.animations.armor_stands.hint": "Надеть броню и снять её",
   "handson_vanilla.animations.petting": "Погладить животное",
-  "handson_vanilla.animations.petting.hint": "Пустая рука гладит спокойных животных по голове"
+  "handson_vanilla.animations.petting.hint": "Пустая рука гладит животных; посадить питомца: Shift + ПКМ"
 }
