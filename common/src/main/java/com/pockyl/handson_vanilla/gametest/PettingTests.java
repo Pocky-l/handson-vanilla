@@ -7,10 +7,14 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.feline.Cat;
+import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
@@ -90,6 +94,25 @@ public final class PettingTests {
         helper.assertTrue(PettingRules.takesClick(true, true), "the held key goes on petting");
         player.setShiftKeyDown(true);
         helper.assertTrue(clicks(player, dog) && !dog.isOrderedToSit(), "the game takes the order from a sneaking player");
+
+        // So it does with any plain thing in the hand, which never pets: the way with a mod that takes the empty hand's Shift + click.
+        player.setShiftKeyDown(false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        Parrot parrot = new Parrot(EntityType.PARROT, helper.getLevel()) {
+            @Override
+            public LivingEntity getOwner() {
+                return player;
+            }
+        };
+        parrot.tame(player);
+        parrot.setOnGround(true);
+        for (TamableAnimal pet : List.of(dog, cat, parrot)) {
+            for (int click = 0; click < 2; click++) {
+                boolean sat = pet.isOrderedToSit();
+                clicks(player, pet);
+                helper.assertTrue(pet.isOrderedToSit() != sat, "a stick in the hand gives the order to " + pet.getType());
+            }
+        }
         helper.succeed();
     }
 
