@@ -75,7 +75,8 @@ public final class MotionConfig {
         MACHINES("machines", "hoppers, dispensers and droppers are touched as you open them."),
         ITEM_FRAMES("item_frames", "things are hung in item frames and turned there."),
         ARMOR_STANDS("armor_stands", "armour is put on armour stands and taken off them."),
-        PETTING("petting", "calm animals are petted on the head with an empty hand, where the click does nothing else.");
+        PETTING("petting", "calm animals are petted on the head with an empty hand, your own dog, cat and parrot too:"
+                + " sneak and click tells those to sit or stand. Off, a click does that as in vanilla.");
 
         final Option<Boolean> option;
 

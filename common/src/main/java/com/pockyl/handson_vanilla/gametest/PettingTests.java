@@ -77,6 +77,17 @@ public final class PettingTests {
         // A cat's server side sits it down but answers "pass"; the answer petting reads is the client's, which is "success".
         clicks(player, cat);
         helper.assertTrue(cat.isOrderedToSit(), "and the player's cat");
+
+        // Those clicks pet instead, and are the order while sneaking.
+        helper.assertTrue(PettingRules.isOwnPet(dog, player) && PettingRules.isOwnPet(cat, player), "both are the player's own");
+        helper.assertTrue(!PettingRules.isOwnPet(dog, helper.makeMockPlayer()), "the dog is nobody else's");
+        helper.assertTrue(!PettingRules.isOwnPet(spawn(helper, EntityType.WOLF), player), "a wild wolf is no pet");
+        helper.assertTrue(!PettingRules.isOwnPet(spawn(helper, EntityType.HORSE), player), "a horse is for riding");
+        helper.assertTrue(PettingRules.takesClick(false, false), "a click pets");
+        helper.assertTrue(!PettingRules.takesClick(true, false), "a click while sneaking is the order");
+        helper.assertTrue(PettingRules.takesClick(true, true), "the held key goes on petting");
+        player.setShiftKeyDown(true);
+        helper.assertTrue(clicks(player, dog) && !dog.isOrderedToSit(), "the game takes the order from a sneaking player");
         helper.succeed();
     }
 
