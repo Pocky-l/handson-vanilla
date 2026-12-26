@@ -112,9 +112,9 @@ public final class Petting {
         return ownHand && OtherHands.mayDraw();
     }
 
-    /** Whether petting wants the hand though another mod may draw it. */
+    /** Whether petting has the hand: from here on no other mod may draw it, nor a body of its own over it (First-person Model). */
     static boolean takesHand() {
-        return current != null && ownHand && !MotionConfig.givesWay();
+        return current != null && ownHand;
     }
 
     /** Whether the player's model shows it, by the setting and with no other mod animating it. */

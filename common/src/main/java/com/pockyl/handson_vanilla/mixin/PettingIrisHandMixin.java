@@ -28,6 +28,6 @@ abstract class PettingIrisHandMixin {
     /** Iris squeezes the hands' depth to an eighth, in front of the world; the petting hand keeps its true one. */
     @ModifyConstant(method = "setupGlState", constant = @Constant(floatValue = 0.125F), remap = false)
     private float handson_vanilla$amongTheWorld(float squeeze) {
-        return PetHand.isPetting() ? 1.0F : squeeze;
+        return PetHand.isAmongTheWorld() ? 1.0F : squeeze;
     }
 }

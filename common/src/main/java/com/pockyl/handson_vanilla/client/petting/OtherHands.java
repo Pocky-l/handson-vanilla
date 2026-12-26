@@ -31,7 +31,7 @@ final class OtherHands {
         return MotionConfig.givesWay() && FirstPersonHands.drawnElsewhere(InteractionHand.MAIN_HAND);
     }
 
-    /** With "give way" off, petting takes the hand from the mod that draws it, for as long as it lasts. */
+    /** Petting keeps the hand for as long as it lasts; with "give way" off it takes it from the mod that draws it. */
     static void take() {
         FirstPersonHands.take(HandsOnVanilla.MOD_ID + "/petting", hand -> hand == InteractionHand.MAIN_HAND && Petting.takesHand());
     }

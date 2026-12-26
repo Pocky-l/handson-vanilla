@@ -3,6 +3,7 @@
 ## [1.6.1+1.21.1] - Unreleased
 - Fixed: with [Punchy!](https://www.curseforge.com/minecraft/mc-mods/punchy) and `give_way=false` in `config/handson_vanilla-animations.properties` you no longer see two hands while you pet an animal: Punchy! lends its hand for it.
 - Fixed: with Punchy! switched off, or holding an item it leaves to Minecraft, you see your own hand do the animations again.
+- Fixed: with [First-person Model](https://www.curseforge.com/minecraft/mc-mods/first-person-model) your own body no longer covers the animal you pet: you see your hand.
 - Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.33 or newer.
 
 ## [1.6.0+1.21.1] - 2026-12-25
