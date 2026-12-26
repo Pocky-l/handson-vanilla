@@ -133,6 +133,11 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void lecternTurnsReachBothEnds(GameTestHelper helper) {
+        LecternTests.lecternTurnsReachBothEnds(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void loomWeavesAndLaysBack(GameTestHelper helper) {
         LoomTests.loomWeavesAndLaysBack(helper);
     }
