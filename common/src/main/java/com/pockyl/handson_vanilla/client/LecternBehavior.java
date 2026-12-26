@@ -73,6 +73,8 @@ final class LecternBehavior implements StationBehavior {
     /** The lectern's page number in red, the other page's in grey; the ink of the text and of the arrows. */
     private static final int OWN_PAGE = 0xAA0000;
     private static final int OTHER_PAGE = 0x6B6B6B;
+    /** The other page's number while a click would make it the lectern's page: lit as an arrow is, underlined. */
+    private static final int PICKED_PAGE = 0x8A5A2B;
     private static final int INK = 0x000000;
     private static final int ARROW = 0xFF3A2A1A;
     private static final int ARROW_LIT = 0xFF8A5A2B;
@@ -106,6 +108,8 @@ final class LecternBehavior implements StationBehavior {
     private int ticks;
     private int lastSend = -100;
     private int pendingTarget = -1;
+    /** The page last asked of the lectern: what it is about to show until its answer had time to come. */
+    private int sentPage;
     private float clock;
     /** What is under the cursor this frame: a page and a point on it, the arrow of a foot (-1 back, 1 on), a link's style. */
     private OpenBook.Hit hit;
@@ -172,7 +176,7 @@ final class LecternBehavior implements StationBehavior {
             return;
         }
         if (pendingTarget >= 0 && ticks - lastSend >= RATE) {
-            send(menu, 100 + pendingTarget);
+            sendPage(menu, pendingTarget);
             pendingTarget = -1;
         }
         int server = menu.getPage();
@@ -244,7 +248,7 @@ final class LecternBehavior implements StationBehavior {
     }
 
     private int spreads() {
-        return (pageCount() + 1) / 2;
+        return LecternPages.spreads(pageCount());
     }
 
     /** -1 or 1 when the point is on the arrow of a page's foot that turns back or on; 0 elsewhere. */
@@ -287,16 +291,29 @@ final class LecternBehavior implements StationBehavior {
         if (menu == null) {
             return;
         }
-        int page = Mth.clamp(target, 0, pageCount() - 1);
+        int page = LecternPages.within(target, pageCount());
         if (turn) {
             book.turnTo(page / 2, false);
         }
+        if (page == askedPage(menu)) {
+            return;
+        }
         if (ticks - lastSend >= RATE) {
-            send(menu, 100 + page);
+            sendPage(menu, page);
             pendingTarget = -1;
         } else {
             pendingTarget = page;
         }
+    }
+
+    /** The page the lectern shows once everything asked of it is answered. */
+    private int askedPage(LecternMenu menu) {
+        return pendingTarget >= 0 ? pendingTarget : ticks - lastSend < SETTLE ? sentPage : menu.getPage();
+    }
+
+    private void sendPage(LecternMenu menu, int page) {
+        send(menu, 100 + page);
+        sentPage = page;
     }
 
     /** A button as vanilla's lectern screen sends it: no prediction here, the server answers with the page. */
@@ -309,10 +326,7 @@ final class LecternBehavior implements StationBehavior {
     }
 
     private void turnBy(int spreads) {
-        int to = Mth.clamp(book.spread() + spreads, 0, spreads() - 1);
-        if (to != book.spread()) {
-            request(2 * to, true);
-        }
+        request(LecternPages.turned(book.spread(), spreads, pageCount()), true);
     }
 
     private void click(StationView view) {
@@ -331,10 +345,15 @@ final class LecternBehavior implements StationBehavior {
             return;
         }
         // A click on the page that is not the lectern's makes it the lectern's page.
-        LecternMenu menu = lectern(view);
-        if (hit.page() < pageCount() && hit.page() != menu.getPage()) {
+        if (hit.page() < pageCount()) {
             request(hit.page(), false);
         }
+    }
+
+    /** Whether a click where the cursor is would make {@code page} the lectern's page: not on an arrow nor on a link. */
+    private boolean picks(int page, LecternMenu menu) {
+        return hit != null && hit.page() == page && footArrow == 0 && page != menu.getPage()
+                && (hoveredStyle == null || hoveredStyle.getClickEvent() == null);
     }
 
     /**
@@ -473,7 +492,7 @@ final class LecternBehavior implements StationBehavior {
         return false;
     }
 
-    /** Page Down and Up turn a spread, Home and End go to the first and the last; the rest are the station's keys. */
+    /** Page Down and Up turn a spread, Home and End go to the first page and the last; the rest are the station's keys. */
     @Override
     public boolean onKey(StationView view, int keyCode, int scanCode, int modifiers) {
         if (lectern(view) == null || taking) {
@@ -565,9 +584,14 @@ final class LecternBehavior implements StationBehavior {
             }
         }
         String number = (page + 1) + "/" + pageCount();
-        int rgb = page == menu.getPage() ? OWN_PAGE : OTHER_PAGE;
+        boolean picked = resting && picks(page, menu);
+        int rgb = page == menu.getPage() ? OWN_PAGE : picked ? PICKED_PAGE : OTHER_PAGE;
         float footY = FOOT_TOP + (UNITS_HIGH - FOOT_TOP - font.lineHeight) / 2.0F + 1.0F;
-        canvas.text(Component.literal(number), (UNITS_WIDE - font.width(number)) / 2.0F, footY, rgb, 1.0F);
+        float numberX = (UNITS_WIDE - font.width(number)) / 2.0F;
+        canvas.text(Component.literal(number), numberX, footY, rgb, 1.0F);
+        if (picked) {
+            canvas.rect(numberX, footY + font.lineHeight, font.width(number) - 1.0F, 1.0F, OpenBook.MARK_LIFT, 0xFF000000 | rgb);
+        }
         boolean right = page % 2 == 1;
         float arrowY = FOOT_TOP + (UNITS_HIGH - FOOT_TOP - OpenBook.ARROW_HIGH) / 2.0F;
         if (!right && page / 2 > 0) {

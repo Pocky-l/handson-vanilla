@@ -139,6 +139,11 @@ public final class FabricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void lecternTurnsReachBothEnds(GameTestHelper helper) {
+        LecternTests.lecternTurnsReachBothEnds(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void loomWeavesAndLaysBack(GameTestHelper helper) {
         LoomTests.loomWeavesAndLaysBack(helper);
     }
