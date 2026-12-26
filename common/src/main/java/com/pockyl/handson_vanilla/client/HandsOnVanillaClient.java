@@ -83,6 +83,7 @@ public final class HandsOnVanillaClient {
         registerGlyphs();
         MotionConfig.load(configDir);
         BlockHands.init();
+        com.pockyl.handson_vanilla.client.petting.Petting.init();
         // Other mods' tables too (StationBlocks): of other woods, by their class, the shared tags or the player's list.
         StationBlocks.CRAFTING_TABLE.bind(Diegesis.station(HandsOnVanilla.id("crafting_table")))
                 // Visual Workbench's twins of every crafting table, vanilla's and other mods', which keep the grid in the table.

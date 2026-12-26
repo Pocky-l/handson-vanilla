@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.6.1+1.21.1] - Unreleased
+- Fixed: with [Punchy!](https://www.curseforge.com/minecraft/mc-mods/punchy) and `give_way=false` in `config/handson_vanilla-animations.properties` you no longer see two hands while you pet an animal: Punchy! lends its hand for it.
+- Fixed: with Punchy! switched off, or holding an item it leaves to Minecraft, you see your own hand do the animations again.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.33 or newer.
+
 ## [1.6.0+1.21.1] - 2026-12-25
 - You hang things in item frames with your own hand and turn them there: the item or map turns under your fingers instead of jumping.
 - Armor stands are dressed by hand: each piece goes to its place on the stand and comes off into your hand.
