@@ -36,7 +36,7 @@ abstract class PettingHandPassMixin {
      */
     @ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", remap = false))
     private int handson_vanilla$amongTheWorld(int mask) {
-        return PetHand.isPetting() ? 0 : mask;
+        return PetHand.isAmongTheWorld() ? 0 : mask;
     }
 
     /** With the interface hidden (F1) the game draws no hands; the petting one is drawn all the same. */
