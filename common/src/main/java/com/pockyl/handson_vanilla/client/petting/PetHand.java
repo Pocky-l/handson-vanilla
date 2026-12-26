@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.animal.Animal;
@@ -21,6 +22,8 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+
+import com.pockyl.diegesis.api.client.motion.FirstPersonHands;
 
 /**
  * The petting hand in first person. It starts exactly where the game draws the empty hand and goes out to the animal:
@@ -73,6 +76,14 @@ public final class PetHand {
      */
     public static boolean isAlone() {
         return alone || Minecraft.getInstance().gameRenderer.gameRenderState().guiRenderState.isHudHidden && isPetting();
+    }
+
+    /**
+     * Whether the hands are drawn into the world's own depth: only while the game really draws the petting hand, or another mod's
+     * hands would lose their place before the world. With the interface hidden the game draws it because of {@link #isAlone}.
+     */
+    public static boolean isAmongTheWorld() {
+        return isPetting() && (isAlone() || FirstPersonHands.isDrawn(InteractionHand.MAIN_HAND));
     }
 
     /** While the hands are drawn the interface counts as shown, or the game would skip them: this remembers it is not. */
