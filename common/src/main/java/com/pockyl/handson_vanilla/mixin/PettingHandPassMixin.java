@@ -38,7 +38,7 @@ abstract class PettingHandPassMixin {
      */
     @Redirect(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V", remap = false))
     private void handson_vanilla$amongTheWorld(CommandEncoder encoder, GpuTexture depth, double value) {
-        if (!PetHand.isPetting()) {
+        if (!PetHand.isAmongTheWorld()) {
             encoder.clearDepthTexture(depth, value);
         }
     }
