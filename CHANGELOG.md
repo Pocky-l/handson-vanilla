@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.6.1+1.21.11] - Unreleased
+- Fixed: at the lectern it was hard to find out how to set an even page for a comparator. Point at the other page and its number lights up: click to make it the lectern's page.
+- Fixed: the wheel, Page Down and End now reach the last page of any book, so a comparator gets full strength there.
+
 ## [1.6.0+1.21.11] - 2026-12-25
 - You hang things in item frames with your own hand and turn them there: the item or map turns under your fingers instead of jumping.
 - Armor stands are dressed by hand: each piece goes to its place on the stand and comes off into your hand.

@@ -82,6 +82,7 @@ public final class FabricGameTests implements ModInitializer {
         tests.put("anvil_renames_and_keeps_names", AnvilTests::anvilRenamesAndKeepsNames);
         tests.put("enchanting_table_enchants", EnchantingTests::enchantingTableEnchants);
         tests.put("lectern_turns_and_gives_book", LecternTests::lecternTurnsAndGivesBook);
+        tests.put("lectern_turns_reach_both_ends", LecternTests::lecternTurnsReachBothEnds);
         tests.put("loom_weaves_and_lays_back", LoomTests::loomWeavesAndLaysBack);
         tests.put("cartography_copies_locks_and_zooms", CartographyTests::cartographyCopiesLocksAndZooms);
         tests.put("mount_menu_layouts", MountTests::mountMenuLayouts);
