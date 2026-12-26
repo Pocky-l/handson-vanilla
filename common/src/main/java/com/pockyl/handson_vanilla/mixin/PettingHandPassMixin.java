@@ -46,7 +46,7 @@ abstract class PettingHandPassMixin {
     @Redirect(method = "render3dHud", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;clearDepthTexture(Lcom/mojang/renderpearl/api/textures/GpuTexture;D)V", remap = false))
     private void handson_vanilla$amongTheWorld(CommandEncoder encoder, GpuTexture depth, double value) {
         // With a post effect on, the hands have a depth of their own, and nothing of the world is in it.
-        if (!PetHand.isPetting() || depth != mainRenderTarget.getDepthTexture()) {
+        if (!PetHand.isAmongTheWorld() || depth != mainRenderTarget.getDepthTexture()) {
             encoder.clearDepthTexture(depth, value);
         }
     }

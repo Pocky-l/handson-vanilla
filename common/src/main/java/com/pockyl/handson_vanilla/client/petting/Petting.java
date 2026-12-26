@@ -103,9 +103,18 @@ public final class Petting {
         return current;
     }
 
-    /** Whether the player's own arm shows it: the setting is on and no other mod draws the hands. */
+    public static void init() {
+        OtherHands.take();
+    }
+
+    /** Whether the player's own arm shows it: the setting is on and no other mod draws the hand. */
     static boolean ownHandShown() {
-        return ownHand;
+        return ownHand && OtherHands.mayDraw();
+    }
+
+    /** Whether petting has the hand: from here on no other mod may draw it, nor a body of its own over it (First-person Model). */
+    static boolean takesHand() {
+        return current != null && ownHand;
     }
 
     /** Whether the player's model shows it, by the setting and with no other mod animating it. */
@@ -239,6 +248,7 @@ public final class Petting {
             pend(animal, now);
             return;
         }
+        ownHand = true;
         see(player);
         current = new PetGesture(animal.getId(), start.spot, start.stance, now);
         PetReaction.cancelAnswer();
@@ -310,8 +320,9 @@ public final class Petting {
         PetEffects.clear();
     }
 
+    /** A hand once left to another mod stays its to the end of the gesture; the model is given back as soon as it is free. */
     private static void see(LocalPlayer player) {
-        ownHand = MotionConfig.ownHand() && !OtherHands.haveOwnHand();
+        ownHand &= MotionConfig.ownHand() && !OtherHands.haveOwnHand();
         body = MotionConfig.ownBody() && !OtherHands.haveBody(player);
     }
 
