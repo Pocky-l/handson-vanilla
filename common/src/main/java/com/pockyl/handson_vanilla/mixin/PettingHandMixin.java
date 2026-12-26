@@ -13,8 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.pockyl.handson_vanilla.client.petting.PetHand;
 
-/** The empty main hand reaches out to a petted animal; the other hand stays as the game has it, or hidden with the interface (F1). */
-@Mixin(ItemInHandRenderer.class)
+/**
+ * The empty main hand reaches out to a petted animal; the other hand stays as the game has it, or hidden with the interface (F1).
+ * A later priority than usual: a mod that draws no hand here (First-person Model, 1000) and Diegesis' own motions (1400) come first.
+ */
+@Mixin(value = ItemInHandRenderer.class, priority = 1500)
 abstract class PettingHandMixin {
     @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
     private void handson_vanilla$pet(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swing,
