@@ -87,7 +87,7 @@ public final class BlockTwins {
     static boolean refused(BlockState state) {
         if (state.is(Blocks.CRAFTING_TABLE)) {
             return twin(VISUAL_WORKBENCH, Blocks.CRAFTING_TABLE).get() != Blocks.CRAFTING_TABLE
-                    && !state.is(tag(VISUAL_WORKBENCH, "unaltered_workbenches")) && convertsWorkbenches();
+                    && serverHasWorkbench() && !state.is(tag(VISUAL_WORKBENCH, "unaltered_workbenches")) && convertsWorkbenches();
         }
         if (state.is(Blocks.ENCHANTING_TABLE)) {
             return refusedBy(state, EASY_MAGIC, "fuzs.easymagic.EasyMagic", "fuzs.easymagic.config.CommonConfig",
@@ -118,6 +118,15 @@ public final class BlockTwins {
             // Their default.
             return true;
         });
+    }
+
+    /**
+     * Whether the server we play on has Visual Workbench too: block tags come from the server, and its own tag only from one that
+     * has it. A server without it opens vanilla's menu at vanilla's table, and the client's config still says "converts".
+     * A tag an earlier server sent stays known here with no blocks in it, and the mod's own is never empty.
+     */
+    private static boolean serverHasWorkbench() {
+        return BuiltInRegistries.BLOCK.getTag(tag(VISUAL_WORKBENCH, "unaltered_workbenches")).filter(blocks -> blocks.size() > 0).isPresent();
     }
 
     /**
