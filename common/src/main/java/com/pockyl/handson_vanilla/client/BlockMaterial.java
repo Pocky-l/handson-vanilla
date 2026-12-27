@@ -1,18 +1,28 @@
 package com.pockyl.handson_vanilla.client;
 
+import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.pockyl.diegesis.api.client.NodeView;
+import com.pockyl.diegesis.api.scene.Visual;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 
+import java.io.IOException;
+import java.io.Reader;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * What another mod's block of a station's kind is made of, as its model draws it: a furnace of deepslate is a cube like vanilla's
@@ -124,6 +134,57 @@ final class BlockMaterial {
             return true;
         }
         return (Boolean) read("look", other, like, () -> readLook(other, like));
+    }
+
+    /**
+     * Whether a resource pack (or a mod's resources) draws vanilla's {@code block} its own way: its block state file, or one of
+     * {@code models} ({@code models/block/<name>.json}), says something else than vanilla's. New textures alone are no such thing, a
+     * station's copy of the block wears them too.
+     */
+    static boolean redrawn(Block block, String... models) {
+        BlockState state = block.defaultBlockState();
+        return (Boolean) read("redrawn" + models.length, state, state, () -> {
+            String id = BuiltInRegistries.BLOCK.getKey(block).getPath();
+            if (differs("blockstates/" + id + ".json", "variants", "multipart")) {
+                return true;
+            }
+            for (String model : models) {
+                if (differs("models/block/" + model + ".json", "parent", "textures", "elements")) {
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    /**
+     * A node that stands in for vanilla's {@code block} at a station: the scene file's copy, or the pack's own block when it is
+     * {@link #redrawn}. Not lit as a block: on Fabric a hidden block's own model draws nothing on that way.
+     */
+    static void standIn(NodeView node, Block block, String... models) {
+        node.setVisual(redrawn(block, models) ? Visual.ofBlock(block.defaultBlockState()) : null);
+    }
+
+    /** Whether the file in use says something else under {@code keys} than the lowest one, vanilla's. */
+    private static boolean differs(String path, String... keys) {
+        List<Resource> stack = Minecraft.getInstance().getResourceManager()
+                .getResourceStack(new ResourceLocation(ResourceLocation.DEFAULT_NAMESPACE, path));
+        if (stack.size() < 2) {
+            return false;
+        }
+        try (Reader own = stack.get(0).openAsReader(); Reader used = stack.get(stack.size() - 1).openAsReader()) {
+            JsonObject vanilla = GsonHelper.parse(own);
+            JsonObject pack = GsonHelper.parse(used);
+            for (String key : keys) {
+                if (!Objects.equals(vanilla.get(key), pack.get(key))) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (IOException | RuntimeException e) {
+            // Unreadable: the game shows no look of the pack's either.
+            return false;
+        }
     }
 
     private static boolean readLook(BlockState other, BlockState like) {

@@ -21,6 +21,7 @@ import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.EnchantmentTableBlockEntity;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -270,6 +271,8 @@ final class EnchantingTableBehavior implements StationBehavior {
 
     @Override
     public void onOpen(StationView view) {
+        // The copy is vanilla's model, a pack's too; not one that its block state names instead.
+        view.node(BODY).ifPresent(node -> BlockMaterial.standIn(node, Blocks.ENCHANTING_TABLE));
         coming = true;
         pressedAt = -10.0F;
         offersSpread = NO_SPREAD;

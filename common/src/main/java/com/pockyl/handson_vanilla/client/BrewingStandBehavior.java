@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.level.block.Blocks;
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -91,7 +92,11 @@ final class BrewingStandBehavior implements StationBehavior {
     public void onOpen(StationView view) {
         yaw = ((int) view.facing().toYRot() + 180) % 360;
         Matrix3f turn = new Matrix3f().rotationY((float) Math.toRadians(yaw));
-        view.node(BODY).ifPresent(node -> node.rotateTo(0.0F, yaw, 0.0F, 0.0F));
+        view.node(BODY).ifPresent(node -> {
+            BlockMaterial.standIn(node, Blocks.BREWING_STAND, "brewing_stand", "brewing_stand_empty0", "brewing_stand_empty1",
+                    "brewing_stand_empty2");
+            node.rotateTo(0.0F, yaw, 0.0F, 0.0F);
+        });
         for (int i = 0; i < BOTTLE_NODES.length; i++) {
             Vector3f bottle = bottles[i];
             view.node(BOTTLE_NODES[i]).ifPresent(node -> bottle.set(place(node, turn)));
