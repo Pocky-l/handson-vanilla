@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.6.2+26.3] - Unreleased
+## [1.6.2+26.3] - 2026-12-27
 - Fixed: with [Visual Workbench](https://www.curseforge.com/minecraft/mc-mods/visual-workbench) installed only on your side, the crafting table on a server opens as a station again. Before, the usual screen opened there.
 - Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.34 or newer.
 
