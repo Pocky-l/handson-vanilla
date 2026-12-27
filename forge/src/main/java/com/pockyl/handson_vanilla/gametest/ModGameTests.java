@@ -118,6 +118,16 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void anvilGivesFreeForging(GameTestHelper helper) {
+        AnvilTests.anvilGivesFreeForging(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void stationSwitches(GameTestHelper helper) {
+        ConfigTests.stationSwitches(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void enchantingTableEnchants(GameTestHelper helper) {
         EnchantingTests.enchantingTableEnchants(helper);
     }

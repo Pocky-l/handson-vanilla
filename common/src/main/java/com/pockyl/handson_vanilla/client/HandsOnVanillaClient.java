@@ -113,7 +113,7 @@ public final class HandsOnVanillaClient {
                             .slots(FurnaceBehavior.RESULT, 1).build())
                     .menu(MenuBinding.of(kind.menu()).slots(FurnaceBehavior.INPUT, 0, 1).slots(FurnaceBehavior.FUEL, 1, 1)
                             .slots(FurnaceBehavior.RESULT, 2, 1).build())
-                    .openWhen((player, pos, state) -> kind.on())
+                    .openWhen((player, pos, state) -> kind.opens())
                     .register();
             DiegesisClient.registerBehavior(HandsOnVanilla.id(kind.id()), view -> new FurnaceBehavior(kind));
         }

@@ -14,13 +14,14 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * The player's switches, read once at startup from {@code config/handson_vanilla.properties} (the same file on every
- * loader). Turned off, a block opens its vanilla screen as before.
+ * The player's switches in {@code config/handson_vanilla.properties} (the same file on every loader): read at startup, changed
+ * in game by {@link StationScreen}. Turned off, a block opens its vanilla screen as before.
  */
 public final class VanillaConfig {
     private static final String FILE = HandsOnVanilla.MOD_ID + ".properties";
     private static final String HEADER = String.join("\n",
-            "Hands-On Vanilla. Restart the game after a change.",
+            "Hands-On Vanilla. In game: the mod's config button in the mod list (on Fabric with Mod Menu). Restart the game after a",
+            "change made here.",
             "crafting_table: the crafting table is worked at with your hands. Off, it opens its vanilla screen.",
             "furnace: the furnace is worked at with your hands. Off, it opens its vanilla screen.",
             "smoker: the smoker is worked at with your hands. Off, it opens its vanilla screen.",
@@ -48,26 +49,41 @@ public final class VanillaConfig {
             "  tags mods share (c:crafting_tables, forge:furnaces...). An id with ! in front (!mymod:oak_workbench) keeps that",
             "  block's own screen.");
 
-    private static boolean craftingTable = true;
-    private static boolean recipeBook = true;
+    /** What is on or off, in the file's order. */
+    public enum Switch {
+        CRAFTING_TABLE("crafting_table"), FURNACE("furnace"), SMOKER("smoker"), BLAST_FURNACE("blast_furnace"),
+        FURNACE_DOORS("furnace_doors"), STONECUTTER("stonecutter"), SMITHING_TABLE("smithing_table"), GRINDSTONE("grindstone"),
+        BREWING_STAND("brewing_stand"), ANVIL("anvil"), ENCHANTING_TABLE("enchanting_table"), LECTERN("lectern"), LOOM("loom"),
+        CARTOGRAPHY_TABLE("cartography_table"), MOUNTS("mounts"), RECIPE_BOOK("recipe_book");
+
+        final String key;
+        private volatile boolean on = true;
+        private boolean atStart = true;
+
+        Switch(String key) {
+            this.key = key;
+        }
+
+        /** As the player has it now. */
+        public boolean isOn() {
+            return on;
+        }
+
+        public void set(boolean to) {
+            on = to;
+        }
+
+        /** As it was when the game started: what the block models were made for. */
+        boolean wasOn() {
+            return atStart;
+        }
+    }
+
     private static String bookRecipes = "auto";
     /** Whether a mod that empties the vanilla book is installed; looked up once. */
     private static Boolean bookEmptier;
-    private static boolean furnace = true;
-    private static boolean smoker = true;
-    private static boolean blastFurnace = true;
-    private static boolean furnaceDoors = true;
-    private static boolean stonecutter = true;
-    private static boolean smithingTable = true;
-    private static boolean grindstone = true;
-    private static boolean brewingStand = true;
-    private static boolean anvil = true;
-    private static boolean enchantingTable = true;
-    private static boolean lectern = true;
-    private static boolean loom = true;
-    private static boolean cartographyTable = true;
-    private static boolean mounts = true;
     private static Path configDir = Path.of("config");
+    private static boolean readable;
     private static float soundVolume = 1.0F;
     /** Per station, the player's {@code <station>_blocks}: ids to add and {@code !}ids to leave out. */
     private static java.util.Map<String, Set<String>> stationBlocks = java.util.Map.of();
@@ -75,7 +91,7 @@ public final class VanillaConfig {
     private VanillaConfig() {
     }
 
-    static void load(Path dir) {
+    public static void load(Path dir) {
         configDir = dir;
         Path path = dir.resolve(FILE);
         Properties values = new Properties();
@@ -88,22 +104,10 @@ public final class VanillaConfig {
                 unread = true;
             }
         }
-        craftingTable = Boolean.parseBoolean(values.getProperty("crafting_table", Boolean.toString(craftingTable)).trim());
-        furnace = Boolean.parseBoolean(values.getProperty("furnace", Boolean.toString(furnace)).trim());
-        smoker = Boolean.parseBoolean(values.getProperty("smoker", Boolean.toString(smoker)).trim());
-        blastFurnace = Boolean.parseBoolean(values.getProperty("blast_furnace", Boolean.toString(blastFurnace)).trim());
-        furnaceDoors = Boolean.parseBoolean(values.getProperty("furnace_doors", Boolean.toString(furnaceDoors)).trim());
-        stonecutter = Boolean.parseBoolean(values.getProperty("stonecutter", Boolean.toString(stonecutter)).trim());
-        smithingTable = Boolean.parseBoolean(values.getProperty("smithing_table", Boolean.toString(smithingTable)).trim());
-        grindstone = Boolean.parseBoolean(values.getProperty("grindstone", Boolean.toString(grindstone)).trim());
-        brewingStand = Boolean.parseBoolean(values.getProperty("brewing_stand", Boolean.toString(brewingStand)).trim());
-        anvil = Boolean.parseBoolean(values.getProperty("anvil", Boolean.toString(anvil)).trim());
-        enchantingTable = Boolean.parseBoolean(values.getProperty("enchanting_table", Boolean.toString(enchantingTable)).trim());
-        lectern = Boolean.parseBoolean(values.getProperty("lectern", Boolean.toString(lectern)).trim());
-        loom = Boolean.parseBoolean(values.getProperty("loom", Boolean.toString(loom)).trim());
-        cartographyTable = Boolean.parseBoolean(values.getProperty("cartography_table", Boolean.toString(cartographyTable)).trim());
-        mounts = Boolean.parseBoolean(values.getProperty("mounts", Boolean.toString(mounts)).trim());
-        recipeBook = Boolean.parseBoolean(values.getProperty("recipe_book", Boolean.toString(recipeBook)).trim());
+        for (Switch option : Switch.values()) {
+            option.on = Boolean.parseBoolean(values.getProperty(option.key, "true").trim());
+            option.atStart = option.on;
+        }
         String recipes = values.getProperty("book_recipes", bookRecipes).trim().toLowerCase(java.util.Locale.ROOT);
         if (recipes.equals("auto") || recipes.equals("unlocked") || recipes.equals("all")) {
             bookRecipes = recipes;
@@ -122,30 +126,23 @@ public final class VanillaConfig {
             lists.put(station.id(), BlockLists.parse(station.id() + "_blocks", values.getProperty(station.id() + "_blocks", "")));
         }
         stationBlocks = java.util.Map.copyOf(lists);
-        if (unread) {
+        readable = !unread;
+        save();
+    }
+
+    /** Written with every key, so a player sees what there is to change; a file that could not be read is left as it is. */
+    public static void save() {
+        if (!readable) {
             return;
         }
-        // Written back with every key, so a player sees what there is to change.
+        Path path = configDir.resolve(FILE);
         try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
             for (String line : HEADER.split("\n")) {
                 writer.write("# " + line + "\n");
             }
-            writer.write("crafting_table=" + craftingTable + "\n");
-            writer.write("furnace=" + furnace + "\n");
-            writer.write("smoker=" + smoker + "\n");
-            writer.write("blast_furnace=" + blastFurnace + "\n");
-            writer.write("furnace_doors=" + furnaceDoors + "\n");
-            writer.write("stonecutter=" + stonecutter + "\n");
-            writer.write("smithing_table=" + smithingTable + "\n");
-            writer.write("grindstone=" + grindstone + "\n");
-            writer.write("brewing_stand=" + brewingStand + "\n");
-            writer.write("anvil=" + anvil + "\n");
-            writer.write("enchanting_table=" + enchantingTable + "\n");
-            writer.write("lectern=" + lectern + "\n");
-            writer.write("loom=" + loom + "\n");
-            writer.write("cartography_table=" + cartographyTable + "\n");
-            writer.write("mounts=" + mounts + "\n");
-            writer.write("recipe_book=" + recipeBook + "\n");
+            for (Switch option : Switch.values()) {
+                writer.write(option.key + "=" + option.on + "\n");
+            }
             writer.write("book_recipes=" + bookRecipes + "\n");
             writer.write("sound_volume=" + soundVolume + "\n");
             for (StationBlocks station : StationBlocks.values()) {
@@ -166,69 +163,72 @@ public final class VanillaConfig {
     }
 
     public static boolean craftingTable() {
-        return craftingTable;
+        return Switch.CRAFTING_TABLE.isOn();
     }
 
+    /**
+     * Whether the furnace is this mod's, its open model in the world with it; so for the smoker and the blast furnace. As the game
+     * started: the models are made then. Whether it opens as a station now is {@link FurnaceKind#opens}.
+     */
     public static boolean furnace() {
-        return furnace;
+        return Switch.FURNACE.wasOn();
     }
 
     /** Whether the furnace, smoker and blast furnace have their doors, in the world model and at the station. */
     public static boolean furnaceDoors() {
-        return furnaceDoors;
+        return Switch.FURNACE_DOORS.wasOn();
     }
 
     public static boolean smoker() {
-        return smoker;
+        return Switch.SMOKER.wasOn();
     }
 
     public static boolean blastFurnace() {
-        return blastFurnace;
+        return Switch.BLAST_FURNACE.wasOn();
     }
 
     public static boolean stonecutter() {
-        return stonecutter;
+        return Switch.STONECUTTER.isOn();
     }
 
     public static boolean smithingTable() {
-        return smithingTable;
+        return Switch.SMITHING_TABLE.isOn();
     }
 
     public static boolean grindstone() {
-        return grindstone;
+        return Switch.GRINDSTONE.isOn();
     }
 
     public static boolean brewingStand() {
-        return brewingStand;
+        return Switch.BREWING_STAND.isOn();
     }
 
     public static boolean anvil() {
-        return anvil;
+        return Switch.ANVIL.isOn();
     }
 
     public static boolean enchantingTable() {
-        return enchantingTable;
+        return Switch.ENCHANTING_TABLE.isOn();
     }
 
     public static boolean lectern() {
-        return lectern;
+        return Switch.LECTERN.isOn();
     }
 
     public static boolean loom() {
-        return loom;
+        return Switch.LOOM.isOn();
     }
 
     public static boolean cartographyTable() {
-        return cartographyTable;
+        return Switch.CARTOGRAPHY_TABLE.isOn();
     }
 
     public static boolean mounts() {
-        return mounts;
+        return Switch.MOUNTS.isOn();
     }
 
-
     public static boolean recipeBook() {
-        return recipeBook;
+        return Switch.RECIPE_BOOK.isOn();
     }
 
     /**

@@ -167,6 +167,11 @@ public enum FurnaceKind {
         return on.getAsBoolean();
     }
 
+    /** Whether it opens as a station: on since the game started, and not turned off since ({@link StationScreen}). */
+    public boolean opens() {
+        return on() && VanillaConfig.Switch.valueOf(name()).isOn();
+    }
+
     Grate grate() {
         return grate;
     }
