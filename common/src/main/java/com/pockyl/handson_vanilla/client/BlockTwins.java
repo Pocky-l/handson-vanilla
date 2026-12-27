@@ -102,7 +102,7 @@ final class BlockTwins {
     static boolean refused(BlockState state) {
         if (state.is(Blocks.CRAFTING_TABLE)) {
             return twin(VISUAL_WORKBENCH, Blocks.CRAFTING_TABLE).get() != Blocks.CRAFTING_TABLE
-                    && !state.is(tag(VISUAL_WORKBENCH, "unaltered_workbenches")) && convertsWorkbenches();
+                    && serverHasWorkbench() && !state.is(tag(VISUAL_WORKBENCH, "unaltered_workbenches")) && convertsWorkbenches();
         }
         if (state.is(Blocks.ENCHANTING_TABLE)) {
             return refusedBy(state, EASY_MAGIC, "EasyMagic", "disableVanillaEnchantingTable",
@@ -137,6 +137,14 @@ final class BlockTwins {
             // Their default.
             return true;
         });
+    }
+
+    /**
+     * Whether the server we play on has Visual Workbench too: block tags come from the server, and its own tag only from one that
+     * has it. A server without it opens vanilla's menu at vanilla's table, and the client's config still says "converts".
+     */
+    private static boolean serverHasWorkbench() {
+        return BuiltInRegistries.BLOCK.get(tag(VISUAL_WORKBENCH, "unaltered_workbenches")).isPresent();
     }
 
     /**
