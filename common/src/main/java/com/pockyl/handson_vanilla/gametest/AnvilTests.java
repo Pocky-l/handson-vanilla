@@ -12,6 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
+import com.pockyl.handson_vanilla.AnvilRules;
+
 /**
  * The anvil station's clicks on a server: the held piece shift-clicked onto the anvil, the name the station sends when a piece
  * is laid (the piece's own name, which renames nothing and keeps a custom name), a typed name, and the hammer's blow (a plain
@@ -52,6 +54,35 @@ public final class AnvilTests {
         helper.assertTrue(menu.getCarried().getHoverName().getString().equals("New Friend"), "the renamed sword is on the cursor");
         helper.assertTrue(player.experienceLevel < 5, "the levels are paid");
         helper.assertTrue(menu.getSlot(LEFT).getItem().isEmpty(), "the anvil is empty");
+        helper.succeed();
+    }
+
+    /**
+     * A mod's own forging (Better End's hammers): a result that costs no levels. The client, which may not know the recipe, sees
+     * vanilla's slot refuse it; the station sends the click all the same, and the server's menu gives it. A priced one still needs
+     * the levels.
+     */
+    public static void anvilGivesFreeForging(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        AnvilMenu client = new AnvilMenu(9, player.getInventory());
+        helper.assertTrue(!AnvilRules.mayTake(client, player), "nothing there, nothing to take");
+        client.getSlot(RESULT).set(new ItemStack(Items.BLAZE_POWDER));
+        helper.assertTrue(client.getCost() == 0 && !client.getSlot(RESULT).mayPickup(player), "vanilla's slot refuses what is free");
+        helper.assertTrue(AnvilRules.mayTake(client, player), "the station leaves a free result to the server");
+        client.setData(0, 3);
+        helper.assertTrue(!AnvilRules.mayTake(client, player), "a priced result needs its levels");
+        player.giveExperienceLevels(3);
+        helper.assertTrue(AnvilRules.mayTake(client, player), "and is taken with them");
+        AnvilMenu server = new AnvilMenu(9, player.getInventory(), ContainerLevelAccess.NULL) {
+            @Override
+            protected boolean mayPickup(Player who, boolean hasStack) {
+                return true;
+            }
+        };
+        player.containerMenu = server;
+        server.getSlot(RESULT).set(new ItemStack(Items.BLAZE_POWDER));
+        server.clicked(RESULT, 0, ClickType.PICKUP, player);
+        helper.assertTrue(server.getCarried().is(Items.BLAZE_POWDER), "the station's click takes it from the mod's menu");
         helper.succeed();
     }
 }

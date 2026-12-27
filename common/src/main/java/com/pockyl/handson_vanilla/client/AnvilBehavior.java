@@ -23,6 +23,7 @@ import com.pockyl.diegesis.api.client.MenuAccess;
 import com.pockyl.diegesis.api.client.StationBehavior;
 import com.pockyl.diegesis.api.client.StationView;
 import com.pockyl.diegesis.api.event.SceneEvent;
+import com.pockyl.handson_vanilla.AnvilRules;
 
 /**
  * The anvil worked by hand. The two pieces lie side by side on its face; what they make hovers between them, growing in when it
@@ -193,10 +194,10 @@ final class AnvilBehavior implements StationBehavior {
         return menu.getSlot(RESULT_SLOT).hasItem() ? Component.translatable("container.repair.cost", cost) : null;
     }
 
-    /** Whether the result can be taken now: vanilla's rule (levels enough, or creative, and a cost). */
+    /** Whether the result can be taken now: {@link AnvilRules#mayTake}. */
     private static boolean canPay(AnvilMenu menu) {
         LocalPlayer player = Minecraft.getInstance().player;
-        return player != null && menu.getSlot(RESULT_SLOT).hasItem() && menu.getSlot(RESULT_SLOT).mayPickup(player);
+        return player != null && AnvilRules.mayTake(menu, player);
     }
 
     /** Whether the name differs from the piece's own: shown in italics, as a renamed item's is. */
