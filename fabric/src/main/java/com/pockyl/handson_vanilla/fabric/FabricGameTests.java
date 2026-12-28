@@ -12,6 +12,7 @@ import com.pockyl.handson_vanilla.gametest.CartographyTests;
 import com.pockyl.handson_vanilla.gametest.HandBlockTests;
 import com.pockyl.handson_vanilla.gametest.StationBlockTests;
 import com.pockyl.handson_vanilla.gametest.ChoiceTests;
+import com.pockyl.handson_vanilla.gametest.ConfigTests;
 import com.pockyl.handson_vanilla.gametest.CraftingLayTests;
 import com.pockyl.handson_vanilla.gametest.EnchantingTests;
 import com.pockyl.handson_vanilla.gametest.FurnaceTests;
@@ -131,6 +132,16 @@ public final class FabricGameTests implements FabricGameTest {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void anvilRenamesAndKeepsNames(GameTestHelper helper) {
         AnvilTests.anvilRenamesAndKeepsNames(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void anvilGivesFreeForging(GameTestHelper helper) {
+        AnvilTests.anvilGivesFreeForging(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void stationSwitches(GameTestHelper helper) {
+        ConfigTests.stationSwitches(helper);
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
