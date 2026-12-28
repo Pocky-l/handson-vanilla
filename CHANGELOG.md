@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.6.4]
+- Fixed: a crash on opening a furnace, smoker or blast furnace with a water bottle or a water bucket in the inventory and [Thirst Was Taken](https://www.curseforge.com/minecraft/mc-mods/thirst-was-taken) installed.
+
 ## [1.6.3] - 2026-12-28
 - The mod's settings in game now turn each station on and off. Before, only `config/handson_vanilla.properties` did.
 - The hand animations are behind the "Hand animations..." button of the same settings.
