@@ -40,6 +40,9 @@ final class BrewingStandBehavior implements StationBehavior {
     private static final float BREW_TICKS = 400.0F;
 
     /** Where the blaze powder may lie (the stand's own frame, as seen from its north side): the free corners round the pads. */
+    /** Half the width of a bottle's foot and of the powder: how far round their places a pack's own stand is felt for. */
+    private static final float BOTTLE_FOOT = 1.0F;
+    private static final float FUEL_HALF = 1.0F;
     private static final Vector3fc[] FUEL_PLACES = {
             new Vector3f(11.5F, 0.02F, 2.5F), new Vector3f(11.5F, 0.02F, 13.5F), new Vector3f(3.5F, 0.02F, 8.0F)};
     /** The ingredient at the end of a brew, as a share of its size. */
@@ -92,19 +95,22 @@ final class BrewingStandBehavior implements StationBehavior {
     public void onOpen(StationView view) {
         yaw = ((int) view.facing().toYRot() + 180) % 360;
         Matrix3f turn = new Matrix3f().rotationY((float) Math.toRadians(yaw));
-        view.node(BODY).ifPresent(node -> {
-            BlockMaterial.standIn(node, Blocks.BREWING_STAND, "brewing_stand", "brewing_stand_empty0", "brewing_stand_empty1",
-                    "brewing_stand_empty2");
+        boolean redrawn = view.node(BODY).map(node -> {
             node.rotateTo(0.0F, yaw, 0.0F, 0.0F);
-        });
+            return BlockMaterial.standIn(node, Blocks.BREWING_STAND, "brewing_stand", "brewing_stand_empty0", "brewing_stand_empty1",
+                    "brewing_stand_empty2");
+        }).orElse(false);
         for (int i = 0; i < BOTTLE_NODES.length; i++) {
             Vector3f bottle = bottles[i];
-            view.node(BOTTLE_NODES[i]).ifPresent(node -> bottle.set(place(node, turn)));
+            view.node(BOTTLE_NODES[i]).ifPresent(node -> bottle.set(place(node, turn, redrawn ? BOTTLE_FOOT : 0.0F)));
         }
         // The blaze powder lies in the free corner nearest the camera.
         Vector3f fuel = null;
         for (Vector3fc candidate : FUEL_PLACES) {
             Vector3f turned = turned(candidate, turn);
+            if (redrawn) {
+                turned.y += BlockMaterial.top(Blocks.BREWING_STAND, candidate.x(), candidate.z(), FUEL_HALF);
+            }
             if (fuel == null || turned.z < fuel.z - 0.5F) {
                 fuel = turned;
             }
@@ -123,10 +129,16 @@ final class BrewingStandBehavior implements StationBehavior {
         return turn.transform(new Vector3f(point).sub(8.0F, 0.0F, 8.0F)).add(8.0F, 0.0F, 8.0F);
     }
 
-    /** Moves a node from its place in the scene file to the same place on the turned stand, and says where that is. */
-    private static Vector3f place(com.pockyl.diegesis.api.client.NodeView node, Matrix3f turn) {
+    /**
+     * Moves a node from its place in the scene file to the same place on the turned stand, and says where that is; with
+     * {@code foot}, the thing's half width, up onto what a pack's own stand has there (a cauldron's rim).
+     */
+    private static Vector3f place(com.pockyl.diegesis.api.client.NodeView node, Matrix3f turn, float foot) {
         Vector3fc rest = node.definition().transform().pos();
         Vector3f at = turned(rest, turn);
+        if (foot > 0.0F) {
+            at.y = Math.max(at.y, BlockMaterial.top(Blocks.BREWING_STAND, rest.x(), rest.z(), foot));
+        }
         node.moveTo(at.x - rest.x(), at.y - rest.y(), at.z - rest.z(), 0.0F);
         return at;
     }

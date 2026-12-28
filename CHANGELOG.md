@@ -4,7 +4,7 @@
 - The mod's settings in game now turn each station on and off: the lectern, the furnace, horses and the others. Before, only `config/handson_vanilla.properties` did, and the lectern's switch in game was for the animation of laying a book on it.
 - The hand animations are behind the "Hand animations..." button of the same settings.
 - Fixed: at the anvil you can take a result that costs no levels, as other mods make there. Before, it showed but no click took it.
-- Fixed: with a resource pack that redraws the smithing table, grindstone, brewing stand or enchanting table, the block keeps the pack's look while you work at it.
+- Fixed: with a resource pack that redraws the smithing table, grindstone, brewing stand or enchanting table, the block keeps the pack's look while you work at it, and bottles, lapis and items lie on its new shape.
 
 ## [1.6.2] - 2026-12-27
 - Fixed: on Fabric, the crafting table opens as a station again with [Visual Workbench](https://www.curseforge.com/minecraft/mc-mods/visual-workbench) installed. Before, the usual screen opened.

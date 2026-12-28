@@ -159,10 +159,44 @@ final class BlockMaterial {
 
     /**
      * A node that stands in for vanilla's {@code block} at a station: the scene file's copy, or the pack's own block when it is
-     * {@link #redrawn}. Not lit as a block: on Fabric a hidden block's own model draws nothing on that way.
+     * {@link #redrawn} (true then). Not lit as a block: on Fabric a hidden block's own model draws nothing on that way.
      */
-    static void standIn(NodeView node, Block block, String... models) {
-        node.setVisual(redrawn(block, models) ? Visual.ofBlock(block.defaultBlockState()) : null);
+    static boolean standIn(NodeView node, Block block, String... models) {
+        boolean redrawn = redrawn(block, models);
+        node.setVisual(redrawn ? Visual.ofBlock(block.defaultBlockState()) : null);
+        return redrawn;
+    }
+
+    /**
+     * How high {@code block}'s model reaches round a point of it, in the model's pixels: the highest face looking up within
+     * {@code reach} of {@code x, z}, 0 for none. Things laid on a pack's own block lie on it there, not inside.
+     */
+    static float top(Block block, float x, float z, float reach) {
+        float top = 0.0F;
+        for (BakedQuad quad : quads(block.defaultBlockState())) {
+            if (quad.getDirection() != Direction.UP) {
+                continue;
+            }
+            int[] data = quad.getVertices();
+            float west = 16.0F;
+            float east = 0.0F;
+            float north = 16.0F;
+            float south = 0.0F;
+            float high = 0.0F;
+            for (int vertex = 0; vertex < data.length / STRIDE; vertex++) {
+                float cornerX = Float.intBitsToFloat(data[vertex * STRIDE]) * 16.0F;
+                float cornerZ = Float.intBitsToFloat(data[vertex * STRIDE + 2]) * 16.0F;
+                west = Math.min(west, cornerX);
+                east = Math.max(east, cornerX);
+                north = Math.min(north, cornerZ);
+                south = Math.max(south, cornerZ);
+                high = Math.max(high, Float.intBitsToFloat(data[vertex * STRIDE + 1]) * 16.0F);
+            }
+            if (west < x + reach && east > x - reach && north < z + reach && south > z - reach) {
+                top = Math.max(top, high);
+            }
+        }
+        return top;
     }
 
     /** Whether the file in use says something else under {@code keys} than the lowest one, vanilla's. */
