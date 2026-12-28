@@ -1,18 +1,28 @@
 package com.pockyl.handson_vanilla.client;
 
+import com.google.gson.JsonObject;
+import com.pockyl.diegesis.api.client.NodeView;
+import com.pockyl.diegesis.api.scene.Visual;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 
+import java.io.IOException;
+import java.io.Reader;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.joml.Vector3fc;
 
@@ -126,6 +136,89 @@ final class BlockMaterial {
             return true;
         }
         return (Boolean) read("look", other, like, () -> readLook(other, like));
+    }
+
+    /**
+     * Whether a resource pack (or a mod's resources) draws vanilla's {@code block} its own way: its block state file, or one of
+     * {@code models} ({@code models/block/<name>.json}), says something else than vanilla's. New textures alone are no such thing, a
+     * station's copy of the block wears them too.
+     */
+    static boolean redrawn(Block block, String... models) {
+        BlockState state = block.defaultBlockState();
+        return (Boolean) read("redrawn" + models.length, state, state, () -> {
+            String id = BuiltInRegistries.BLOCK.getKey(block).getPath();
+            if (differs("blockstates/" + id + ".json", "variants", "multipart")) {
+                return true;
+            }
+            for (String model : models) {
+                if (differs("models/block/" + model + ".json", "parent", "textures", "elements")) {
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    /**
+     * A node that stands in for vanilla's {@code block} at a station: the scene file's copy, or the pack's own block when it is
+     * {@link #redrawn} (true then). Not lit as a block: on Fabric a hidden block's own model draws nothing on that way.
+     */
+    static boolean standIn(NodeView node, Block block, String... models) {
+        boolean redrawn = redrawn(block, models);
+        node.setVisual(redrawn ? Visual.ofBlock(block.defaultBlockState()) : null);
+        return redrawn;
+    }
+
+    /**
+     * How high {@code block}'s model reaches round a point of it, in the model's pixels: the highest face looking up within
+     * {@code reach} of {@code x, z}, 0 for none. Things laid on a pack's own block lie on it there, not inside.
+     */
+    static float top(Block block, float x, float z, float reach) {
+        float top = 0.0F;
+        for (BakedQuad quad : quads(block.defaultBlockState())) {
+            if (quad.direction() != Direction.UP) {
+                continue;
+            }
+            float west = 16.0F;
+            float east = 0.0F;
+            float north = 16.0F;
+            float south = 0.0F;
+            float high = 0.0F;
+            for (int vertex = 0; vertex < 4; vertex++) {
+                Vector3fc corner = quad.position(vertex);
+                west = Math.min(west, corner.x() * 16.0F);
+                east = Math.max(east, corner.x() * 16.0F);
+                north = Math.min(north, corner.z() * 16.0F);
+                south = Math.max(south, corner.z() * 16.0F);
+                high = Math.max(high, corner.y() * 16.0F);
+            }
+            if (west < x + reach && east > x - reach && north < z + reach && south > z - reach) {
+                top = Math.max(top, high);
+            }
+        }
+        return top;
+    }
+
+    /** Whether the file in use says something else under {@code keys} than the lowest one, vanilla's. */
+    private static boolean differs(String path, String... keys) {
+        List<Resource> stack = Minecraft.getInstance().getResourceManager()
+                .getResourceStack(Identifier.withDefaultNamespace(path));
+        if (stack.size() < 2) {
+            return false;
+        }
+        try (Reader own = stack.get(0).openAsReader(); Reader used = stack.get(stack.size() - 1).openAsReader()) {
+            JsonObject vanilla = GsonHelper.parse(own);
+            JsonObject pack = GsonHelper.parse(used);
+            for (String key : keys) {
+                if (!Objects.equals(vanilla.get(key), pack.get(key))) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (IOException | RuntimeException e) {
+            // Unreadable: the game shows no look of the pack's either.
+            return false;
+        }
     }
 
     private static boolean readLook(BlockState other, BlockState like) {
