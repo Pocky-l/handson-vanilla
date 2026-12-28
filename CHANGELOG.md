@@ -1,11 +1,12 @@
 # Changelog
 
-## [1.6.3+1.21.1] - 2026-12-27
-- The mod's settings in game now turn each station on and off: the lectern, the furnace, horses and the others. Before, only `config/handson_vanilla.properties` did, and the lectern's switch in game was for the animation of laying a book on it.
+## [1.6.3+1.21.1] - 2026-12-28
+- The mod's settings in game now turn each station on and off. Before, only `config/handson_vanilla.properties` did.
 - The hand animations are behind the "Hand animations..." button of the same settings.
 - Fixed: at the anvil you can take a result that costs no levels, as other mods make there. Before, it showed but no click took it.
-- Fixed: with a resource pack that redraws the smithing table, grindstone, brewing stand or enchanting table, the block keeps the pack's look while you work at it, and bottles, lapis and items lie on its new shape.
-- Works with [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses) 2.5.0: the places for gear and the chest sit where they are on each of its animals, and a cart is offered only to animals that pull one. On Fabric its upgraded saddle shows as itself on the horse before you put it on.
+- Fixed: with a resource pack that redraws the smithing table, grindstone, brewing stand or enchanting table, the block keeps the pack's look while you work at it.
+- Works with [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses) 2.5.0: gear and the chest sit in place on each of its animals, and a cart is offered only to animals that pull one.
+- On Fabric the upgraded saddle of Icy's Better Horses shows as itself on the horse before you put it on.
 - Fixed: with [Easy Magic](https://www.curseforge.com/minecraft/mc-mods/easy-magic) or [Easy Anvils](https://www.curseforge.com/minecraft/mc-mods/easy-anvils) installed only on your side, the enchanting table and the anvil open as stations on servers without them. Before, the usual screens opened.
 
 ## [1.6.2+1.21.1] - 2026-12-27
