@@ -9,6 +9,7 @@ import com.pockyl.handson_vanilla.gametest.BrewingTests;
 import com.pockyl.handson_vanilla.gametest.CartographyTests;
 import com.pockyl.handson_vanilla.gametest.HandBlockTests;
 import com.pockyl.handson_vanilla.gametest.StationBlockTests;
+import com.pockyl.handson_vanilla.gametest.ConfigTests;
 import com.pockyl.handson_vanilla.gametest.CraftingLayTests;
 import com.pockyl.handson_vanilla.gametest.EnchantingTests;
 import com.pockyl.handson_vanilla.gametest.PettingTests;
@@ -124,6 +125,16 @@ public final class FabricGameTests {
     @GameTest
     public void anvilRenamesAndKeepsNames(GameTestHelper helper) {
         AnvilTests.anvilRenamesAndKeepsNames(helper);
+    }
+
+    @GameTest
+    public void anvilGivesFreeForging(GameTestHelper helper) {
+        AnvilTests.anvilGivesFreeForging(helper);
+    }
+
+    @GameTest
+    public void stationSwitches(GameTestHelper helper) {
+        ConfigTests.stationSwitches(helper);
     }
 
     @GameTest
