@@ -102,7 +102,7 @@ final class BlockTwins {
     static boolean refused(BlockState state) {
         if (state.is(Blocks.CRAFTING_TABLE)) {
             return twin(VISUAL_WORKBENCH, Blocks.CRAFTING_TABLE).get() != Blocks.CRAFTING_TABLE
-                    && serverHasWorkbench() && !state.is(tag(VISUAL_WORKBENCH, "unaltered_workbenches")) && convertsWorkbenches();
+                    && serverHas(VISUAL_WORKBENCH, "unaltered_workbenches") && !state.is(tag(VISUAL_WORKBENCH, "unaltered_workbenches")) && convertsWorkbenches();
         }
         if (state.is(Blocks.ENCHANTING_TABLE)) {
             return refusedBy(state, EASY_MAGIC, "EasyMagic", "disableVanillaEnchantingTable",
@@ -120,7 +120,7 @@ final class BlockTwins {
         if (twin(mod, vanilla).get() == vanilla) {
             return false;
         }
-        if (state.is(tag(mod, unaltered))) {
+        if (!serverHas(mod, unaltered) || state.is(tag(mod, unaltered))) {
             return false;
         }
         return DISABLED.computeIfAbsent(mod, key -> {
@@ -140,11 +140,12 @@ final class BlockTwins {
     }
 
     /**
-     * Whether the server we play on has Visual Workbench too: block tags come from the server, and its own tag only from one that
-     * has it. A server without it opens vanilla's menu at vanilla's table, and the client's config still says "converts".
+     * Whether the server we play on has {@code mod} too: block tags come from the server, its own "unaltered" one (often empty)
+     * only from a server that has it. A server without it opens vanilla's menu at vanilla's block, and the client's config still
+     * says "converts".
      */
-    private static boolean serverHasWorkbench() {
-        return BuiltInRegistries.BLOCK.get(tag(VISUAL_WORKBENCH, "unaltered_workbenches")).isPresent();
+    private static boolean serverHas(String mod, String unaltered) {
+        return BuiltInRegistries.BLOCK.get(tag(mod, unaltered)).isPresent();
     }
 
     /**
