@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.6.4+1.21.1]
+- Fixed: the furnace, smoker and blast furnace now ask other mods' recipes about the item you really carry, such as a bottle with its water's purity. Before, they asked about a plain one.
+
 ## [1.6.3+1.21.1] - 2026-12-28
 - The mod's settings in game now turn each station on and off. Before, only `config/handson_vanilla.properties` did.
 - The hand animations are behind the "Hand animations..." button of the same settings.

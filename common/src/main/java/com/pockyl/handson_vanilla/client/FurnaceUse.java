@@ -1,6 +1,7 @@
 package com.pockyl.handson_vanilla.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
@@ -21,8 +22,15 @@ import java.util.Optional;
  * into what) or burn it. Stacks that can do neither stay out of the rows over the hotbar.
  */
 final class FurnaceUse {
-    private static final Map<RecipeType<?>, Map<Item, ItemStack>> RESULTS = new HashMap<>();
+    private static final Map<RecipeType<?>, Map<Kind, ItemStack>> RESULTS = new HashMap<>();
     private static Level readFor;
+
+    /**
+     * An item with its components: recipes are asked with a copy of the real stack, as the server's furnace asks them. Mods read
+     * the components there (Thirst Was Taken the purity of a water bottle) and may fail on a bottle made without them.
+     */
+    private record Kind(Item item, DataComponentPatch components) {
+    }
 
     private FurnaceUse() {
     }
@@ -54,9 +62,9 @@ final class FurnaceUse {
         if (level != readFor) {
             refresh();
         }
-        return RESULTS.computeIfAbsent(type, any -> new HashMap<>()).computeIfAbsent(stack.getItem(), item -> {
+        return RESULTS.computeIfAbsent(type, any -> new HashMap<>()).computeIfAbsent(new Kind(stack.getItem(), stack.getComponentsPatch()), kind -> {
             Optional<? extends AbstractCookingRecipe> recipe = level.getRecipeManager()
-                    .getRecipeFor(type, new SingleRecipeInput(new ItemStack(item)), level).map(RecipeHolder::value);
+                    .getRecipeFor(type, new SingleRecipeInput(stack.copyWithCount(1)), level).map(RecipeHolder::value);
             return recipe.map(found -> found.getResultItem(level.registryAccess()).copy()).orElse(ItemStack.EMPTY);
         });
     }
