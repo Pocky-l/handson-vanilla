@@ -59,6 +59,15 @@ public final class HandsOnVanillaClient {
         return lookOf(block).or(state -> BlockTwins.original(state).equals(vanilla));
     }
 
+    /**
+     * {@link #lookOf} for a station with a twin that leaves the block standing: a resource pack that draws vanilla's block its own way
+     * sends it to the twin, or vanilla's look would come back while the player works there.
+     */
+    private static java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> copyOf(net.minecraft.world.level.block.Block block) {
+        String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getPath();
+        return state -> !BlockMaterial.redrawn(block, id) && BlockMaterial.sameLook(state, block.defaultBlockState());
+    }
+
     private static void registerGlyphs() {
         for (int n = 0; n < GLYPHS.size(); n++) {
             net.minecraft.resources.Identifier sprite = net.minecraft.resources.Identifier.withDefaultNamespace(
@@ -104,7 +113,7 @@ public final class HandsOnVanillaClient {
                             .slots(FurnaceBehavior.RESULT, 1).build())
                     .menu(MenuBinding.of(kind.menu()).slots(FurnaceBehavior.INPUT, 0, 1).slots(FurnaceBehavior.FUEL, 1, 1)
                             .slots(FurnaceBehavior.RESULT, 2, 1).build())
-                    .openWhen((player, pos, state) -> kind.on())
+                    .openWhen((player, pos, state) -> kind.opens())
                     .register();
             DiegesisClient.registerBehavior(HandsOnVanilla.id(kind.id()), view -> new FurnaceBehavior(kind));
         }
@@ -121,8 +130,8 @@ public final class HandsOnVanillaClient {
         DiegesisClient.registerBehavior(HandsOnVanilla.id("stonecutter"), view -> new StonecutterBehavior());
         // Those that show their own copy of the block take another mod's only when it looks as vanilla's (BlockMaterial.sameLook):
         // the copy would put vanilla's block in its place. The others keep their own screen, or go to a twin that leaves the
-        // block standing (the smithing table and the grindstone).
-        StationBlocks.SMITHING_TABLE.bind(Diegesis.station(HandsOnVanilla.id("smithing_table")), lookOf(Blocks.SMITHING_TABLE))
+        // block standing (the smithing table and the grindstone), as vanilla's own does when a resource pack redraws it.
+        StationBlocks.SMITHING_TABLE.bind(Diegesis.station(HandsOnVanilla.id("smithing_table")), copyOf(Blocks.SMITHING_TABLE))
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
                 // Swapped for the scene's copy while worked at, so its hammer can come off the side.
@@ -137,7 +146,7 @@ public final class HandsOnVanillaClient {
         DiegesisClient.registerBehavior(HandsOnVanilla.id("smithing_table"), view -> new SmithingTableBehavior(false));
         // Another mod's smithing table of its own look (More Smithing Tables' woods): the same station, the block left as it
         // stands; the hammer still hangs over the one painted on its side and strikes as on vanilla's.
-        StationBlocks.SMITHING_TABLE.bind(Diegesis.station(HandsOnVanilla.id("other_smithing_table")), lookOf(Blocks.SMITHING_TABLE).negate())
+        StationBlocks.SMITHING_TABLE.bind(Diegesis.station(HandsOnVanilla.id("other_smithing_table")), copyOf(Blocks.SMITHING_TABLE).negate())
                 .scene(HandsOnVanilla.id("smithing_table"))
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
@@ -148,7 +157,7 @@ public final class HandsOnVanillaClient {
                 .openWhen((player, pos, state) -> VanillaConfig.smithingTable())
                 .register();
         DiegesisClient.registerBehavior(HandsOnVanilla.id("other_smithing_table"), view -> new SmithingTableBehavior(true));
-        StationBlocks.GRINDSTONE.bind(Diegesis.station(HandsOnVanilla.id("grindstone")), lookOf(Blocks.GRINDSTONE))
+        StationBlocks.GRINDSTONE.bind(Diegesis.station(HandsOnVanilla.id("grindstone")), copyOf(Blocks.GRINDSTONE))
                 // From whichever side the player comes; the behaviour turns the legs and the wheel as the block stands.
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)
@@ -162,7 +171,7 @@ public final class HandsOnVanillaClient {
         DiegesisClient.registerBehavior(HandsOnVanilla.id("grindstone"), view -> new GrindstoneBehavior());
         // Another mod's grindstone of its own look (Spelunkery's diamond grindstone): the same station, the block left as it stands,
         // so its wheel shows still and the result hovering over it is clicked to grind.
-        StationBlocks.GRINDSTONE.bind(Diegesis.station(HandsOnVanilla.id("other_grindstone")), lookOf(Blocks.GRINDSTONE).negate())
+        StationBlocks.GRINDSTONE.bind(Diegesis.station(HandsOnVanilla.id("other_grindstone")), copyOf(Blocks.GRINDSTONE).negate())
                 .scene(HandsOnVanilla.id("grindstone"))
                 .orientation(StationType.Orientation.PLAYER)
                 .reach(4.5)

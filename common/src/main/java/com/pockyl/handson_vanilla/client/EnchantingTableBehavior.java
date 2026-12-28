@@ -5,10 +5,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.EnchantmentNames;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.util.LightCoordsUtil;
 import com.pockyl.diegesis.api.client.SceneBuffers;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -21,6 +19,7 @@ import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.EnchantingTableBlockEntity;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -53,6 +52,9 @@ import java.util.Optional;
 final class EnchantingTableBehavior implements StationBehavior {
     static final String ITEM = "item";
     static final String LAPIS = "lapis";
+    /** Vanilla's table is this high, and the item and the lapis lie this far from its middle (pixels). */
+    private static final float TABLE_TOP = 12.0F;
+    private static final float PLACES_OUT = 5.2F;
     private static final String BODY = "body";
     private static final String BOOK = "book";
     private static final int ITEM_SLOT = 0;
@@ -174,6 +176,8 @@ final class EnchantingTableBehavior implements StationBehavior {
     private float clock;
     /** How far the book has come from the table to the reading place, 0 to 1, and whether it is coming or going. */
     private float glide;
+    /** The table's own height over vanilla's, with a pack that redraws it. */
+    private float lift;
     private boolean coming;
     /** How far the book is open where it is read, 0 (shut, cover to the camera) to 1. */
     private float opened;
@@ -268,8 +272,23 @@ final class EnchantingTableBehavior implements StationBehavior {
         return fuel || stack.copyWithCount(1).isEnchantable();
     }
 
+    /** How much higher than vanilla's a pack's own table is where the item and the lapis lie, whatever side the player is on. */
+    private static float lift() {
+        float top = TABLE_TOP;
+        for (int i = 0; i < 8; i++) {
+            double angle = i * Math.PI / 4.0;
+            top = Math.max(top, BlockMaterial.top(Blocks.ENCHANTING_TABLE, 8.0F + PLACES_OUT * (float) Math.cos(angle),
+                    8.0F + PLACES_OUT * (float) Math.sin(angle), 1.0F));
+        }
+        return top - TABLE_TOP;
+    }
+
     @Override
     public void onOpen(StationView view) {
+        // The copy is vanilla's model, a pack's too; not one that its block state names instead.
+        lift = view.node(BODY).map(node -> BlockMaterial.standIn(node, Blocks.ENCHANTING_TABLE)).orElse(false) ? lift() : 0.0F;
+        view.node(ITEM).ifPresent(node -> node.moveTo(0.0F, lift, 0.0F, 0.0F));
+        view.node(LAPIS).ifPresent(node -> node.moveTo(0.0F, lift, 0.0F, 0.0F));
         coming = true;
         pressedAt = -10.0F;
         offersSpread = NO_SPREAD;
@@ -431,7 +450,7 @@ final class EnchantingTableBehavior implements StationBehavior {
             // It sets down, turned once round (the same as unturned), with a burst of glints and a chime.
             hopAt = -1.0F;
             view.node(ITEM).ifPresent(node -> {
-                node.moveTo(0.0F, 0.0F, 0.0F, 0.15F);
+                node.moveTo(0.0F, lift, 0.0F, 0.15F);
                 node.rotateTo(0.0F, 0.0F, 0.0F, 0.0F);
                 Vector3f at = new Vector3f(node.definition().transform().pos()).add(0.0F, 1.0F, 0.0F);
                 view.spawnParticles(DiegesisParticles.GLINT, at, new Vector3f(0.0F, 3.0F, 0.0F), 4.0F, 16, GLINT);
@@ -645,7 +664,7 @@ final class EnchantingTableBehavior implements StationBehavior {
         hopAt = clock;
         // The item rises, turns once round in the air and comes down enchanted; the book riffles on to the next offers.
         view.node(ITEM).ifPresent(node -> {
-            node.moveTo(0.0F, ITEM_RISE, 0.0F, 0.2F);
+            node.moveTo(0.0F, lift + ITEM_RISE, 0.0F, 0.2F);
             node.rotateTo(0.0F, 360.0F, 0.0F, ITEM_AIR);
             Vector3f at = new Vector3f(node.definition().transform().pos()).add(0.0F, 1.5F, 0.0F);
             view.spawnParticles(DiegesisParticles.GLINT, at, new Vector3f(0.0F, 6.0F, 0.0F), 1.5F, 8, GLINT);
@@ -665,7 +684,7 @@ final class EnchantingTableBehavior implements StationBehavior {
             return;
         }
         view.node(ITEM).ifPresent(node -> {
-            Vector3f to = new Vector3f(node.definition().transform().pos()).add(0.0F, 1.0F, 0.0F);
+            Vector3f to = new Vector3f(node.definition().transform().pos()).add(0.0F, lift + 1.0F, 0.0F);
             List<net.minecraft.resources.Identifier> glyphs = HandsOnVanillaClient.GLYPHS;
             for (int i = 0; i < count; i++) {
                 // From along the row, spread a little, each straight into the item in the same time.
