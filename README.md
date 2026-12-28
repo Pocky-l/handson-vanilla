@@ -126,7 +126,8 @@ Resource packs keep their furnace, smoker and blast furnace textures. The open f
 
 ## Configuration
 
-`config/handson_vanilla.properties`, read at startup.
+The mod's settings in game (on Fabric with [Mod Menu](https://modrinth.com/mod/modmenu)) turn the stations, the recipe book and the furnaces' doors on and off.
+The same switches, and the lists of blocks, are in `config/handson_vanilla.properties`, read at startup.
 
 | Key | Default | What it does |
 |---|---|---|

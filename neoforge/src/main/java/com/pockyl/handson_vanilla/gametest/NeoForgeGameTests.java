@@ -60,6 +60,8 @@ public final class NeoForgeGameTests {
             new Test("grindstone_mends_and_cleans", GrindstoneTests::grindstoneMendsAndCleans),
             new Test("brewing_stand_brews", BrewingTests.TIMEOUT, BrewingTests::brewingStandBrews),
             new Test("anvil_renames_and_keeps_names", AnvilTests::anvilRenamesAndKeepsNames),
+            new Test("anvil_gives_free_forging", AnvilTests::anvilGivesFreeForging),
+            new Test("station_switches", ConfigTests::stationSwitches),
             new Test("enchanting_table_enchants", EnchantingTests::enchantingTableEnchants),
             new Test("lectern_turns_and_gives_book", LecternTests::lecternTurnsAndGivesBook),
             new Test("lectern_turns_reach_both_ends", LecternTests::lecternTurnsReachBothEnds),
