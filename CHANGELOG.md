@@ -5,6 +5,8 @@
 - The hand animations are behind the "Hand animations..." button of the same settings.
 - Fixed: at the anvil you can take a result that costs no levels, as other mods make there. Before, it showed but no click took it.
 - Fixed: with a resource pack that redraws the smithing table, grindstone, brewing stand or enchanting table, the block keeps the pack's look while you work at it, and bottles, lapis and items lie on its new shape.
+- Works with [Icy's Better Horses](https://www.curseforge.com/minecraft/mc-mods/icys-better-horses) 2.5.0: the places for gear and the chest sit where they are on each of its animals, and a cart is offered only to animals that pull one. On Fabric its upgraded saddle shows as itself on the horse before you put it on.
+- Fixed: with [Easy Magic](https://www.curseforge.com/minecraft/mc-mods/easy-magic) or [Easy Anvils](https://www.curseforge.com/minecraft/mc-mods/easy-anvils) installed only on your side, the enchanting table and the anvil open as stations on servers without them. Before, the usual screens opened.
 
 ## [1.6.2+1.21.1] - 2026-12-27
 - Fixed: with [Visual Workbench](https://www.curseforge.com/minecraft/mc-mods/visual-workbench) installed only on your side, the crafting table on a server opens as a station again. Before, the usual screen opened there.
