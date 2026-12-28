@@ -94,6 +94,8 @@ public final class IcyHorses {
     private static final MethodHandle BOND;
     private static final MethodHandle HAS_CART;
     private static final MethodHandle JUMP_BLOCKS;
+    /** Whether a horse may pull a cart; null in its builds before 2.5.0, where every horse may. */
+    private static final MethodHandle MAY_PULL_CART;
     /** Its gear places' kinds ({@code GearSlot}, in menu order) and what each takes. */
     private static final Object[] GEAR;
     private static final MethodHandle GEAR_ACCEPTS;
@@ -107,8 +109,7 @@ public final class IcyHorses {
     /** Asking the server for the cart's menu: its message and how it sends one. */
     private static final MethodHandle CART_MENU;
     private static final MethodHandle SEND;
-    /** Its horse renderer's inverse of the pose at the horse's feet, and its model's parts. */
-    private static final java.lang.reflect.Field ORIGIN_INVERSE;
+    /** The renderer a layer belongs to, and its model's parts. */
     private static final java.lang.reflect.Field LAYER_PARENT;
     private static final MethodHandle MODEL_ROOT;
     private static final MethodHandle MODEL_BODY;
@@ -134,6 +135,8 @@ public final class IcyHorses {
     private static final List<net.minecraft.world.phys.Vec3> bodyCorners = new ArrayList<>();
     private static final List<net.minecraft.world.phys.Vec3> chestCorners = new ArrayList<>();
     private static boolean measureFailed;
+    /** The pose at the worked horse's feet undone, as its renderer began to draw it now; null until it has. */
+    private static org.joml.Matrix4f feetInverse;
 
     static {
         Class<?> layout = null;
@@ -148,6 +151,7 @@ public final class IcyHorses {
         MethodHandle bond = null;
         MethodHandle hasCart = null;
         MethodHandle jumpBlocks = null;
+        MethodHandle mayPullCart = null;
         Object[] gear = null;
         MethodHandle gearAccepts = null;
         MethodHandle bannerFits = null;
@@ -163,7 +167,6 @@ public final class IcyHorses {
         Object cartKey = null;
         MethodHandle cartMenu = null;
         MethodHandle send = null;
-        java.lang.reflect.Field originInverse = null;
         java.lang.reflect.Field layerParent = null;
         MethodHandle modelRoot = null;
         MethodHandle modelBody = null;
@@ -182,6 +185,11 @@ public final class IcyHorses {
             dataOf = lookup.findStatic(data, "of", MethodType.methodType(data, AbstractHorse.class));
             bond = lookup.findVirtual(data, "bh_getBond", MethodType.methodType(int.class));
             hasCart = lookup.findVirtual(data, "bh_hasCartGear", MethodType.methodType(boolean.class));
+            try {
+                mayPullCart = lookup.findVirtual(data, "bh_mayPullCart", MethodType.methodType(boolean.class));
+            } catch (NoSuchMethodException before250) {
+                // Its menu refuses a cart to no horse there.
+            }
             Class<?> jump = Class.forName("icy.betterhorses.net.BhJumpHeight", false, loader);
             jumpBlocks = lookup.findStatic(jump, "blocks", MethodType.methodType(double.class, double.class));
             Class<?> gearSlot = Class.forName("icy.betterhorses.net.inventory.GearSlot", false, loader);
@@ -217,9 +225,6 @@ public final class IcyHorses {
                 // Its cart is not opened from the station.
             }
             try {
-                Class<?> renderer = Class.forName("icy.betterhorses.net.client.render.BhHorseRenderer", false, loader);
-                originInverse = renderer.getDeclaredField("originInverse");
-                originInverse.setAccessible(true);
                 for (java.lang.reflect.Field field : net.minecraft.client.renderer.entity.layers.RenderLayer.class.getDeclaredFields()) {
                     if (field.getType() == net.minecraft.client.renderer.entity.RenderLayerParent.class) {
                         field.setAccessible(true);
@@ -232,7 +237,7 @@ public final class IcyHorses {
                         MethodType.methodType(net.minecraft.client.model.geom.ModelPart.class));
             } catch (ReflectiveOperationException | RuntimeException | LinkageError measure) {
                 // Its model as the station does not know it, or a dedicated server: places stand where a horse has them.
-                originInverse = null;
+                modelBody = null;
             }
             try {
                 Class<?> tack = Class.forName("icy.betterhorses.net.client.render.BhTackLayer", false, loader);
@@ -270,6 +275,7 @@ public final class IcyHorses {
         BOND = bond;
         HAS_CART = hasCart;
         JUMP_BLOCKS = jumpBlocks;
+        MAY_PULL_CART = mayPullCart;
         GEAR = gear;
         GEAR_ACCEPTS = gearAccepts;
         BANNER_FITS = bannerFits;
@@ -278,7 +284,6 @@ public final class IcyHorses {
         CART_KEY = cartKey;
         CART_MENU = cartMenu;
         SEND = send;
-        ORIGIN_INVERSE = originInverse;
         LAYER_PARENT = layerParent;
         MODEL_ROOT = modelRoot;
         MODEL_BODY = modelBody;
@@ -323,6 +328,14 @@ public final class IcyHorses {
         bodyCorners.clear();
         chestCorners.clear();
         measuredAt = Float.NaN;
+        feetInverse = null;
+    }
+
+    /** Its renderer begins to draw {@code horse}, {@code pose} at its feet: what its layers draw is measured from there. */
+    public static void drawing(com.mojang.blaze3d.vertex.PoseStack pose, Entity horse) {
+        if (horse != null && horse == worked) {
+            feetInverse = new org.joml.Matrix4f(pose.last().pose()).invert();
+        }
     }
 
     /** Whether the mount station is open at {@code horse}: its fading of a ridden horse stays off for it. */
@@ -476,7 +489,7 @@ public final class IcyHorses {
     /**
      * Whether its place {@code place} on {@code horse} is for {@code stack}, whether or not it takes it now: its gear only with
      * its upgraded saddle on, the banner only over armour (a llama's never), its carpet only on its breeds, its Glidewing Harness
-     * only on a horse; what its config turns off never.
+     * only on a horse, its cart only on a breed that pulls one; what its config turns off never.
      */
     static boolean belongs(AbstractHorse horse, Place place, ItemStack stack) {
         if (!present() || stack.isEmpty()) {
@@ -493,6 +506,10 @@ public final class IcyHorses {
             }
             if (place == Place.HARNESS && is(stack, "horse_stabilizer_gear")
                     && !(horse instanceof net.minecraft.world.entity.animal.horse.Horse)) {
+                return false;
+            }
+            if (place == Place.HARNESS && MAY_PULL_CART != null && is(stack, "horse_cart_gear")
+                    && !(boolean) MAY_PULL_CART.invoke(DATA_OF.invoke(horse))) {
                 return false;
             }
             return (boolean) GEAR_ACCEPTS.invoke(GEAR[place.ordinal()], stack);
@@ -646,19 +663,16 @@ public final class IcyHorses {
 
     /**
      * Before one of its layers draws the worked horse: where its model has the body now, relative to the horse's
-     * feet the same way its renderer finds its hooves (the pose at the feet undone), so any camera or shader pass gives the same.
+     * feet (the pose at the feet undone, {@link #drawing}), so any camera or shader pass gives the same.
      */
     private static void measureBody(Object layer, com.mojang.blaze3d.vertex.PoseStack pose, AbstractHorse horse, float partialTick) {
-        if (ORIGIN_INVERSE == null || LAYER_PARENT == null || measureFailed) {
+        if (feetInverse == null || MODEL_BODY == null || LAYER_PARENT == null || measureFailed) {
             return;
         }
         try {
             Object parent = LAYER_PARENT.get(layer);
             Object model = ((net.minecraft.client.renderer.entity.RenderLayerParent<?, ?>) parent).getModel();
-            com.mojang.blaze3d.vertex.PoseStack local = local(parent, pose);
-            if (local == null) {
-                return;
-            }
+            com.mojang.blaze3d.vertex.PoseStack local = local(pose);
             net.minecraft.world.phys.Vec3 feet = horse.getPosition(partialTick);
             bodyCorners.clear();
             local.pushPose();
@@ -680,14 +694,11 @@ public final class IcyHorses {
     /** After its chest layer has set its model up for the worked horse: where the chest is drawn. */
     private static void measureChest(Object layer, Object model, com.mojang.blaze3d.vertex.PoseStack pose, AbstractHorse horse,
             float partialTick) {
-        if (ORIGIN_INVERSE == null || LAYER_PARENT == null || measureFailed) {
+        if (feetInverse == null || MODEL_BODY == null || LAYER_PARENT == null || measureFailed) {
             return;
         }
         try {
-            com.mojang.blaze3d.vertex.PoseStack local = local(LAYER_PARENT.get(layer), pose);
-            if (local == null) {
-                return;
-            }
+            com.mojang.blaze3d.vertex.PoseStack local = local(pose);
             net.minecraft.world.phys.Vec3 feet = horse.getPosition(partialTick);
             chestCorners.clear();
             ((net.minecraft.client.model.geom.ModelPart) MODEL_ROOT.invoke(model)).visit(local,
@@ -698,15 +709,10 @@ public final class IcyHorses {
         }
     }
 
-    /** {@code pose} with the pose at the horse's feet undone, from its renderer's own inverse; null for another renderer. */
-    private static com.mojang.blaze3d.vertex.PoseStack local(Object renderer, com.mojang.blaze3d.vertex.PoseStack pose)
-            throws ReflectiveOperationException {
-        if (!ORIGIN_INVERSE.getDeclaringClass().isInstance(renderer)) {
-            return null;
-        }
-        org.joml.Matrix4f inverse = (org.joml.Matrix4f) ORIGIN_INVERSE.get(renderer);
+    /** {@code pose} with the pose at the horse's feet undone. */
+    private static com.mojang.blaze3d.vertex.PoseStack local(com.mojang.blaze3d.vertex.PoseStack pose) {
         com.mojang.blaze3d.vertex.PoseStack local = new com.mojang.blaze3d.vertex.PoseStack();
-        local.last().pose().set(inverse).mul(pose.last().pose());
+        local.last().pose().set(feetInverse).mul(pose.last().pose());
         return local;
     }
 

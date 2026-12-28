@@ -29,6 +29,7 @@
     "AbstractHorseInvoker",
     "CamelModelAccessor",
     "HorseQolVisibilityMixin",
+    "IcyHorseRendererMixin",
     "IcyHorseVisibilityMixin",
     "IcyTackLayerMixin",
     "HorseModelAccessor",
