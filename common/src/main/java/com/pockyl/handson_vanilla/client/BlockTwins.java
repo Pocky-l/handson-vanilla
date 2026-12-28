@@ -105,7 +105,7 @@ public final class BlockTwins {
         if (twin(mod, vanilla).get() == vanilla) {
             return false;
         }
-        if (state.is(tag(mod, unaltered))) {
+        if (!serverHas(mod, unaltered) || state.is(tag(mod, unaltered))) {
             return false;
         }
         return DISABLED.computeIfAbsent(mod + ":" + flag, key -> {
@@ -118,6 +118,15 @@ public final class BlockTwins {
             // Their default.
             return true;
         });
+    }
+
+    /**
+     * Whether the server we play on may have {@code mod} (Easy Magic, Easy Anvils) too: block tags come from the server, its own
+     * "unaltered" one only from a server that has it. Without it there the server opens vanilla's menu at vanilla's block. The tag
+     * is usually empty, and one an earlier server sent stays known here, so after such a server the block is taken as refused.
+     */
+    private static boolean serverHas(String mod, String unaltered) {
+        return BuiltInRegistries.BLOCK.getTag(tag(mod, unaltered)).isPresent();
     }
 
     /**
