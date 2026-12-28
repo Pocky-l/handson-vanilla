@@ -51,7 +51,9 @@ public final class MountCompat {
      * frames of its gear, banner and storage places (worked on the animal, the storage with the chest), its speed, jump and
      * bond (the head's tooltip), and the player's own effects beside the screen (the game's HUD shows them at the station).
      */
-    private static final Set<String> SHOWN = Set.of("icy.betterhorses.net.mixin.HorseInventoryScreenMixin");
+    private static final Set<String> SHOWN = Set.of("icy.betterhorses.net.mixin.HorseInventoryScreenMixin",
+            // Draws the frames of the saddle and armour places of its breeds, which the station shows on the horse.
+            "icy.betterhorses.net.mixin.HorseInventoryScreenSlotMixin");
     /**
      * Mods that add to the game's horse screen through the loader's screen events, without a mixin into it: a class of theirs
      * that is there means their additions are, and their screen opens instead of the station.
