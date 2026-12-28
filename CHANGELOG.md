@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.3+26.1.2] - 2026-12-27
+- The mod's settings in game now turn each station on and off: the lectern, the furnace, horses and the others. Before, only `config/handson_vanilla.properties` did, and the lectern's switch in game was for the animation of laying a book on it.
+- The hand animations are behind the "Hand animations..." button of the same settings.
+- Fixed: at the anvil you can take a result that costs no levels, as other mods make there. Before, it showed but no click took it.
+- Fixed: with a resource pack that redraws the smithing table, grindstone, brewing stand or enchanting table, the block keeps the pack's look while you work at it, and bottles, lapis and items lie on its new shape.
+
 ## [1.6.2+26.1.2] - 2026-12-27
 - Fixed: with [Visual Workbench](https://www.curseforge.com/minecraft/mc-mods/visual-workbench) installed only on your side, the crafting table on a server opens as a station again. Before, the usual screen opened there.
 - Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.34 or newer.
