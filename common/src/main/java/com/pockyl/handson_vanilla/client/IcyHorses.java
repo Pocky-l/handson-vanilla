@@ -94,6 +94,8 @@ public final class IcyHorses {
     private static final MethodHandle BOND;
     private static final MethodHandle HAS_CART;
     private static final MethodHandle JUMP_BLOCKS;
+    /** Whether a horse may pull a cart; null in its builds before 2.5.0, where every horse may. */
+    private static final MethodHandle MAY_PULL_CART;
     /** Its gear places' kinds ({@code GearSlot}, in menu order) and what each takes. */
     private static final Object[] GEAR;
     private static final MethodHandle GEAR_ACCEPTS;
@@ -123,6 +125,7 @@ public final class IcyHorses {
         MethodHandle bond = null;
         MethodHandle hasCart = null;
         MethodHandle jumpBlocks = null;
+        MethodHandle mayPullCart = null;
         Object[] gear = null;
         MethodHandle gearAccepts = null;
         MethodHandle bannerFits = null;
@@ -146,6 +149,11 @@ public final class IcyHorses {
             dataOf = lookup.findStatic(data, "of", MethodType.methodType(data, AbstractHorse.class));
             bond = lookup.findVirtual(data, "bh_getBond", MethodType.methodType(int.class));
             hasCart = lookup.findVirtual(data, "bh_hasCartGear", MethodType.methodType(boolean.class));
+            try {
+                mayPullCart = lookup.findVirtual(data, "bh_mayPullCart", MethodType.methodType(boolean.class));
+            } catch (NoSuchMethodException before250) {
+                // Its menu refuses a cart to no horse there.
+            }
             Class<?> jump = Class.forName("icy.betterhorses.net.BhJumpHeight", false, loader);
             jumpBlocks = lookup.findStatic(jump, "blocks", MethodType.methodType(double.class, double.class));
             Class<?> gearSlot = Class.forName("icy.betterhorses.net.inventory.GearSlot", false, loader);
@@ -206,6 +214,7 @@ public final class IcyHorses {
         BOND = bond;
         HAS_CART = hasCart;
         JUMP_BLOCKS = jumpBlocks;
+        MAY_PULL_CART = mayPullCart;
         GEAR = gear;
         GEAR_ACCEPTS = gearAccepts;
         BANNER_FITS = bannerFits;
@@ -279,7 +288,7 @@ public final class IcyHorses {
     /**
      * Whether its place {@code place} on {@code horse} is for {@code stack}, whether or not it takes it now: its gear only with
      * its upgraded saddle on, the banner only over armour (a llama's never), its carpet only on its breeds, its Glidewing Harness
-     * only on a horse; what its config turns off never.
+     * only on a horse, its cart only on a breed that pulls one; what its config turns off never.
      */
     static boolean belongs(AbstractHorse horse, Place place, ItemStack stack) {
         if (!present() || stack.isEmpty()) {
@@ -297,6 +306,10 @@ public final class IcyHorses {
             }
             if (place == Place.HARNESS && is(stack, "horse_stabilizer_gear")
                     && !(horse instanceof net.minecraft.world.entity.animal.equine.Horse)) {
+                return false;
+            }
+            if (place == Place.HARNESS && MAY_PULL_CART != null && is(stack, "horse_cart_gear")
+                    && !(boolean) MAY_PULL_CART.invoke(DATA_OF.invoke(horse))) {
                 return false;
             }
             return (boolean) GEAR_ACCEPTS.invoke(GEAR[place.ordinal()], stack);
